@@ -97,8 +97,8 @@ The code is under the [MIT License](LICENSE). **The MIT License does not cover t
 
 ## Status
 
-Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 35 automated tests (one needs the real assets and is skipped without them).
+Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 38 automated tests (one needs the real assets and is skipped without them). The tests pass on Python 3.9 and 3.15, and live streaming with Kokoro synthesising lines on the fly (English and Chinese) has been tried.
 
-Not yet verified: real Fish requests, live Kokoro synthesis, audio on Python 3.9, long runs.
+Not yet verified: real Fish requests (they need your own key and voice ID), long runs.
 
 Maybe later: a demo page (mixing desk + timeline), Kokoro in the browser, and the headphone compensation filters that ship with the KU100 dataset as an option.

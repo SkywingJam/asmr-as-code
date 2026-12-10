@@ -55,7 +55,7 @@ IR 渲染结果按提供的数据许可和来源单独署名，见根目录 `ASS
 ## 尚未验证
 
 - 没有调用真实 Fish 服务；测试使用桩验证缓存、计费和明确错误退款。
-- 阶段 2 抽取时未安装或运行 Kokoro。后续已接入 staging 提供的预生成人声与真实音效，接入未重新运行生成模型，来源和许可见 `ASSETS.md`，复现命令见 `configuration.md`。
+- 阶段 2 抽取时未安装或运行 Kokoro；之后用 kokoro 0.9.4 实测过实时合成。后续已接入 staging 提供的预生成人声与真实音效，接入未重新运行生成模型，来源和许可见 `ASSETS.md`，复现命令见 `configuration.md`。
 - 已在 Python 3.15.2 的全新虚拟环境里 `pip install .`：装上 numpy 与 scipy，`asmr-render --help`、`asmr-serve --help` 可运行，包内 6 个 IR 文件与源码逐字节一致，安装后渲染 `examples/scene.en.json` 成功；在该环境从仓库根目录跑测试，35 项中 34 项通过、真实素材那项默认跳过。没有在 Python 3.9 上安装，没有上传到 PyPI。
 - 没有浏览器、手机、耳机真机测试，没有长时间浸泡测试。
 - 没有执行源项目旧检查全集，也没有运行未纳入的氛围模块。

@@ -162,7 +162,7 @@ class KokoroTTS:
         with self.lock:
             if not os.path.exists(path):
                 if lang not in self.pipelines:
-                    self.pipelines[lang] = self.pipeline_class(lang_code=lang)
+                    self.pipelines[lang] = self.pipeline_class(lang_code=lang, repo_id=profile.get('kokoro_repo', 'hexgrad/Kokoro-82M'))
                 chunks = [np.asarray(audio) for _, _, audio in self.pipelines[lang](text, voice=profile['kokoro_voice'], speed=profile.get('speed', 1.0))]
                 if not chunks:
                     raise RuntimeError('Kokoro returned no audio')

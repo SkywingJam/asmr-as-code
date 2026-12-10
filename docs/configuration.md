@@ -67,7 +67,7 @@ Fish 只从当前进程环境读取 `FISH_API_KEY`。声线 ID 必须由配置�
 
 Kokoro 是可选依赖 `asmr-as-code[kokoro]`。没有安装时会清楚报错。
 它使用本地 Python 包，调用前需另行准备运行环境及模型。首次建立 pipeline 时的模型获取行为由 Kokoro 管理。
-本次抽取没有安装或运行 Kokoro，也没有下载权重。
+每个声音可选 `kokoro_repo`，默认 `hexgrad/Kokoro-82M`。用 kokoro 0.9.4 实测过：实时推流时英文（`lang_code: "a"`）和中文（`"z"`，需要 misaki 的中文扩展）都能现场合成。
 
 ```json
 {
