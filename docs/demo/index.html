@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>asmr-as-code · demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1><a href="https://github.com/SkywingJam/asmr-as-code">asmr-as-code</a></h1>
+    <p class="tagline" data-i18n="tagline"></p>
+  </div>
+  <div class="langs" role="group" aria-label="Demo language">
+    <button type="button" data-lang="zh" lang="zh-CN">中文演示</button>
+    <button type="button" data-lang="en" lang="en">English demo</button>
+  </div>
+  <div class="player">
+    <button type="button" id="play" class="play" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5v14l11-7z"/><path class="icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    </button>
+    <input type="range" id="seek" min="0" max="90" step="0.05" value="0" aria-label="Seek">
+    <span class="clock" id="clock">0:00 / 1:30</span>
+  </div>
+  <p class="phones">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>
+    <span data-i18n="phones"></span>
+  </p>
+</header>
+
+<p class="intro" data-i18n="intro"></p>
+
+<main class="layout">
+  <section class="panel stage" aria-labelledby="stage-title">
+    <h2 id="stage-title" data-i18n="stageTitle"></h2>
+    <svg class="head" id="head" viewBox="0 22 220 170" role="img" aria-labelledby="head-desc">
+      <desc id="head-desc" data-i18n="headDesc"></desc>
+      <defs>
+        <radialGradient id="glow-L"><stop offset="0" stop-color="var(--L)" stop-opacity=".9"/><stop offset="1" stop-color="var(--L)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="glow-R"><stop offset="0" stop-color="var(--R)" stop-opacity=".9"/><stop offset="1" stop-color="var(--R)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="glow-both"><stop offset="0" stop-color="var(--both)" stop-opacity=".9"/><stop offset="1" stop-color="var(--both)" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path class="arc" d="M 38 112 A 72 72 0 0 1 182 112"/>
+      <circle class="glow" id="glow-L-bed" cx="52" cy="112" r="36" fill="url(#glow-L)"/>
+      <circle class="glow" id="glow-R-bed" cx="168" cy="112" r="36" fill="url(#glow-R)"/>
+      <circle class="glow" id="glow-L-both" cx="52" cy="112" r="36" fill="url(#glow-both)"/>
+      <circle class="glow" id="glow-R-both" cx="168" cy="112" r="36" fill="url(#glow-both)"/>
+      <path class="nose" d="M 101 64 L 110 50 L 119 64 Z"/>
+      <ellipse class="face" cx="110" cy="112" rx="50" ry="54"/>
+      <ellipse class="ear" id="ear-L" cx="58" cy="112" rx="8" ry="17"/>
+      <ellipse class="ear" id="ear-R" cx="162" cy="112" rx="8" ry="17"/>
+      <g class="shot-mark" id="shot-L"><path d="M 52 80 l 7 7 l -7 7 l -7 -7 z"/></g>
+      <g class="shot-mark" id="shot-R"><path d="M 168 80 l 7 7 l -7 7 l -7 -7 z"/></g>
+      <text class="ear-label" x="30" y="186" text-anchor="middle" data-i18n="earL"></text>
+      <text class="ear-label" x="190" y="186" text-anchor="middle" data-i18n="earR"></text>
+      <text class="face-label" x="110" y="118" text-anchor="middle" data-i18n="topView"></text>
+      <g class="voice-dot" id="voice-dot"><circle class="ring" r="12"/><circle class="dot" r="6"/></g>
+    </svg>
+    <dl class="now" id="now">
+      <dt data-i18n="nowAction"></dt><dd id="now-action"></dd>
+      <dt data-i18n="nowVoice"></dt><dd id="now-voice"></dd>
+      <dt data-i18n="nowWaiting"></dt><dd id="now-waiting"></dd>
+    </dl>
+  </section>
+
+  <section class="subtitle" aria-live="polite">
+    <span class="sub-tag" id="sub-tag"></span>
+    <span class="sub-text" id="sub-text"></span>
+  </section>
+
+  <section class="panel timeline-panel" aria-labelledby="tl-title">
+    <h2 id="tl-title" data-i18n="timelineTitle"></h2>
+    <div class="timeline" id="timeline">
+      <div class="tl-labels" aria-hidden="true">
+        <div class="tl-label cmd" data-i18n="rowCmd"></div>
+        <div class="tl-label" data-i18n="rowL"></div>
+        <div class="tl-label" data-i18n="rowR"></div>
+        <div class="tl-label" data-i18n="rowBoth"></div>
+        <div class="tl-label" data-i18n="rowVoice"></div>
+        <div class="tl-label axis-gap"></div>
+      </div>
+      <div class="tl-lanes" id="lanes" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" aria-label="Timeline">
+        <div class="lane cmd" id="lane-cmd"></div>
+        <div class="lane" id="lane-L"></div>
+        <div class="lane" id="lane-R"></div>
+        <div class="lane" id="lane-both"></div>
+        <div class="lane" id="lane-voice"></div>
+        <div class="axis" id="axis"></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <section class="panel scene-panel" aria-labelledby="scene-title">
+    <h2 id="scene-title"><span data-i18n="sceneTitle"></span> <a id="scene-link" class="file"></a></h2>
+    <p class="rule" data-i18n="rule"></p>
+    <div class="code">
+      <div class="code-line dim" id="scene-head"></div>
+      <ol class="events" id="events"></ol>
+      <div class="code-line dim">]}</div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i18n-html="credit"></p>
+  <p class="keys" data-i18n="keys"></p>
+</footer>
+
+<audio id="audio" preload="auto"></audio>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

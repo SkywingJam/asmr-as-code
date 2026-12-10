@@ -17,6 +17,8 @@ Who it is for:
 
 Listen with headphones: [Chinese demo](docs/media/demo.zh.m4a) (Kokoro's `zf_xiaobei`, with a strong northeastern Chinese accent) and [English demo](docs/media/demo.en.m4a), 90 seconds each.
 
+**Demo page**: [skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) plays a demo while showing which ear each sound is on, the timeline and the scene command that is running. In a local clone, open `docs/demo/index.html` straight in a browser (its data comes from `python -m tools.build_demo_page`).
+
 They come from two scenes in `examples/`, using the assets in this repo (sound clips from MTO KN and voice lines made with Kokoro-82M). To render one yourself:
 
 ```sh
@@ -109,11 +111,11 @@ The code is under the [MIT License](LICENSE). **The MIT License does not cover t
 
 ## Status
 
-Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 43 automated tests (one needs the real assets and is skipped without them). The tests pass on Python 3.9 and 3.15, and live streaming with lines synthesised on the fly by Kokoro (English and Chinese) and by Fish Audio has been tried.
+Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 48 automated tests (two render the full demos from the real assets and run only with `ASMR_REAL_ASSETS=1`). The tests pass on Python 3.9 and 3.15, and live streaming with lines synthesised on the fly by Kokoro (English and Chinese) and by Fish Audio has been tried.
 
 Not yet verified: long runs.
 
-Maybe later: a demo page (mixing desk + timeline), Kokoro in the browser, and the headphone compensation filters that ship with the KU100 dataset as an option.
+Maybe later: a mixing desk and a live mode against a local server on the demo page, Kokoro in the browser, and the headphone compensation filters that ship with the KU100 dataset as an option.
 
 ## AI Acknowledgements
 

@@ -17,6 +17,8 @@
 
 戴耳机听：[中文演示](docs/media/demo.zh.m4a)（人声是 Kokoro 的 `zf_xiaobei`，一口东北味）、[英文演示](docs/media/demo.en.m4a)，各 90 秒。
 
+**演示页**：[skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) 一边播放，一边看声音在哪只耳朵、时间线和正在执行的那条编排命令；本地 clone 之后直接用浏览器打开 `docs/demo/index.html` 也能看（数据由 `python -m tools.build_demo_page` 生成）。
+
 它们来自 `examples/` 里的两份编排，用仓库自带的素材（MTO KN 的音效片段 + Kokoro-82M 生成的人声）。自己渲染：
 
 ```sh
@@ -109,11 +111,11 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 ## 现状
 
-能跑通的：离线渲染、实时推流、排队和插入、换工具和换边、两个声音、HRIR、PEQ，43 项自动测试（一项需要真实素材，缺了就跳过）。测试在 Python 3.9 和 3.15 上都跑过。实时推流时用 Kokoro（英文和中文）和 Fish Audio 现场合成人声也都试过。
+能跑通的：离线渲染、实时推流、排队和插入、换工具和换边、两个声音、HRIR、PEQ，48 项自动测试（两项要用真实素材渲染整场演示，设 `ASMR_REAL_ASSETS=1` 才跑）。测试在 Python 3.9 和 3.15 上都跑过。实时推流时用 Kokoro（英文和中文）和 Fish Audio 现场合成人声也都试过。
 
 还没验证的：长时间运行。
 
-以后可能做：演示页（混音板 + 时间线）、浏览器里的 Kokoro、KU100 数据集自带的耳机补偿选项。
+以后可能做：演示页的混音板和连本机服务的实时模式、浏览器里的 Kokoro、KU100 数据集自带的耳机补偿选项。
 
 ## AI 致谢
 

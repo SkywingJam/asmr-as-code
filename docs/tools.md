@@ -16,6 +16,7 @@
 | `stream_load` | 启动假 TTS 真服务，测空闲和实际拉流时的 CPU、RSS | `--phase-s 10 --json examples/out/load.json` |
 | `mix` | 兼容离线分层脚本，按音频文件与时间混音 | `SCRIPT.json OUT.wav` |
 | `peq` | 给 WAV 应用 PEQ | `IN.wav examples/peq.txt OUT.wav` |
+| `build_demo_page` | 渲染中英两场演示的时间线，生成演示页的 `docs/demo/data.js`；`--check` 只检查是否过期 | `--timelines examples/out` |
 
 `breathscan` 的候选也可能是低频摩擦，`voicecheck` 的有声占比只是一种音高指标。
 `harsh` 的阈值是听感筛查提示，需结合实际试听，不能代替听力或设备测量。
