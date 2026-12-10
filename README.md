@@ -8,6 +8,8 @@
 
 适合：
 - 做互动 ASMR、AI 驱动推流的开发者：AI 读 `/state`，发 `POST /cmd`，就能边聊边换工具、换边、插一句话；
+- 养 AI 角色的人：不管是“大肥鱼”这类自己运营账号的 AI 角色、AI 伴侣还是 agent，都能给它一副在耳边说话的声音，和一套它自己会操作的音效台（[skills/asmr](skills/asmr/SKILL.md)）；
+- 做 AI 主播、LLM 直播的人：让 LLM 接管一场 ASMR 直播，看着聊天自己换工具、换边、插话、陪聊，推出来的是标准 HLS；
 - 研究双耳和空间音频的人：引擎、HRIR、PEQ 都是能读的 Python；
 - 做 ASMR 内容的人：用一份 JSON 排好一场，离线渲染出成品。
 
@@ -75,6 +77,16 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 配置项见 [docs/configuration.md](docs/configuration.md)。
 
+## 给 AI agent 用
+
+`skills/asmr/` 是一个 Agent Skills 格式的 skill：`SKILL.md` 告诉 agent 怎么做一场 ASMR（挑音效、开场、插话、陪聊、看提醒、收尾），`asmr.py` 是它用的命令行脚本，只用 Python 标准库。
+
+- Claude Code：把整个目录复制到项目的 `.claude/skills/asmr/`（或个人的 `~/.claude/skills/asmr/`）。
+- 其他支持 Agent Skills 的工具（比如 Codex）：放进那个工具读 skill 的目录。
+- 设好 `ASMR_URL` 指向推流服务，默认 `http://127.0.0.1:8000`。双人场次里另一个 agent 当第二个声音时，给它设 `ASMR_WHO=partner`（服务配置的第二个声音 ID）。
+
+脚本也可以直接在终端用：`python3 skills/asmr/asmr.py --help`。
+
 ## 为什么要 PEQ
 
 双耳渲染靠耳朵对高频细节的判断来定方位和远近，耳机自己的频响会在这一段叠上起伏。Engel 等人（2019）比较了按个人测的耳机补偿、通用的耳机补偿和不补偿：通用补偿比不补偿染色更少、整体质量更高、远近感更好；对不是按个人做的渲染（比如本项目用 KU100 人工头），通用补偿的效果和按个人测的接近。
@@ -97,7 +109,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 ## 现状
 
-能跑通的：离线渲染、实时推流、排队和插入、换工具和换边、两个声音、HRIR、PEQ，38 项自动测试（一项需要真实素材，缺了就跳过）。测试在 Python 3.9 和 3.15 上都跑过。实时推流时用 Kokoro（英文和中文）和 Fish Audio 现场合成人声也都试过。
+能跑通的：离线渲染、实时推流、排队和插入、换工具和换边、两个声音、HRIR、PEQ，43 项自动测试（一项需要真实素材，缺了就跳过）。测试在 Python 3.9 和 3.15 上都跑过。实时推流时用 Kokoro（英文和中文）和 Fish Audio 现场合成人声也都试过。
 
 还没验证的：长时间运行。
 

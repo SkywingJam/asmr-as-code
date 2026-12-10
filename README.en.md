@@ -8,6 +8,8 @@ Sound segments, tool changes, side changes, voice lines, interjections and a sin
 
 Who it is for:
 - developers of interactive ASMR or AI-driven streams: an AI reads `/state` and sends `POST /cmd` to change tools, switch sides or slip in a line while it chats;
+- people raising their own AI characters, whether an account an AI runs by itself (like the DeepSeek-powered “大肥鱼” characters on Chinese video sites), an AI companion or an agent: give it a voice at the listener's ear and a sound desk it can work itself ([skills/asmr](skills/asmr/SKILL.md));
+- AI and LLM streamers: let an LLM run an ASMR livestream, reading the chat and changing tools, switching sides, slipping in lines and chatting on its own, streamed as standard HLS;
 - people working on binaural and spatial audio: the engine, HRIRs and PEQ are plain Python;
 - ASMR makers: lay out a session in one JSON file and render the finished audio offline.
 
@@ -75,6 +77,16 @@ The server listens on `127.0.0.1` by default. `POST /cmd` has no authentication;
 
 Settings: [docs/configuration.md](docs/configuration.md). The docs are in Chinese for now.
 
+## For AI agents
+
+`skills/asmr/` is a skill in the Agent Skills format: `SKILL.md` tells an agent how to run an ASMR session (pick sounds, open, speak in, chat, follow reminders, close), and `asmr.py` is the command-line script it uses, standard library only. The skill text is in Chinese; the commands and the HTTP API it drives are the same in any language.
+
+- Claude Code: copy the whole folder to `.claude/skills/asmr/` in your project (or `~/.claude/skills/asmr/` for yourself).
+- Other tools that read Agent Skills (Codex, for example): put it in the folder that tool loads skills from.
+- Set `ASMR_URL` to the stream service, default `http://127.0.0.1:8000`. When another agent is the second voice of a duo session, give it `ASMR_WHO=partner` (the second voice id in the service config).
+
+The script works from a terminal too: `python3 skills/asmr/asmr.py --help`.
+
 ## Why a PEQ
 
 Binaural rendering relies on fine high-frequency detail for direction and distance, and a headphone's own response adds its own peaks and dips right there. Engel et al. (2019) compared individual headphone compensation, generic compensation and none: generic compensation reduced coloration, raised overall quality and improved distance perception compared with none, and for non-individual renderings (like this project's KU100 renders) it gave benefits similar to individual compensation.
@@ -97,7 +109,7 @@ The code is under the [MIT License](LICENSE). **The MIT License does not cover t
 
 ## Status
 
-Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 38 automated tests (one needs the real assets and is skipped without them). The tests pass on Python 3.9 and 3.15, and live streaming with lines synthesised on the fly by Kokoro (English and Chinese) and by Fish Audio has been tried.
+Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 43 automated tests (one needs the real assets and is skipped without them). The tests pass on Python 3.9 and 3.15, and live streaming with lines synthesised on the fly by Kokoro (English and Chinese) and by Fish Audio has been tried.
 
 Not yet verified: long runs.
 
