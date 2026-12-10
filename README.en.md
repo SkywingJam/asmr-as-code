@@ -103,7 +103,7 @@ So the engine can run the whole mix through a PEQ (a subset of the Equalizer APO
 
 The code is under the [MIT License](LICENSE). **The MIT License does not cover the asset files**; see [ASSETS.md](ASSETS.md) for the source and licence of each:
 
-- `assets/mtokn/`: sound clips from the YouTube channel [MTO KN](https://www.youtube.com/@jojokeiosu). The channel description says: "音声の使用につきましては基本的にフリーですのでご自由に使っていただいてかまいません。" ("The sounds are basically free to use; feel free to use them.") Use them as the creator describes; for commercial use or to redistribute the clips on their own, please contact the creator first.
+- `assets/mtokn/`: sound clips from the YouTube channel [MTO KN](https://www.youtube.com/@jojokeiosu). The channel description says: "音声の使用につきましては基本的にフリーですのでご自由に使っていただいてかまいません。" ("The sounds are basically free to use; feel free to use them.") Use them as the creator describes; for commercial use or to redistribute the clips on their own, please contact the creator first. The clips are only played back by the program and have not been used to train any generative model; if the creator would rather they were not here, an issue is enough and we will remove them (see [ASSETS.md](ASSETS.md)).
 - `assets/voice/`: voice lines made with Kokoro-82M (Apache-2.0).
 - `asmr_as_code/assets/ir/`: KU100 near-field HRIRs from TH Köln and HUTUBS pinna data, CC BY 4.0.
 

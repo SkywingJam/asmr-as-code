@@ -1,7 +1,6 @@
 # 素材与许可
 
 代码使用根目录的 MIT License。下列测量数据使用各自的 CC BY 4.0 许可。
-本文件依据随迁移资料提供的来源和许可编写，本次抽取没有联网重新核对。
 
 | 文件 | 来源与作者 | 许可 | 本仓库中的处理 |
 |---|---|---|---|
@@ -16,7 +15,7 @@ IR 的生成工具是 [auto-asmr](https://github.com/nasuiyile/auto-asmr)，其�
 
 ## 真实演示音效
 
-以下来源与许可说明随 staging 提供，本次接入未联网复核。MIT 不覆盖 MTO KN 音效；演示混音也保留这些素材的使用条件。
+MIT 不覆盖 MTO KN 音效；演示混音也保留这些素材的使用条件。
 
 ### MTO KN 的 ASMR 音效片段
 
@@ -27,6 +26,18 @@ IR 的生成工具是 [auto-asmr](https://github.com/nasuiyile/auto-asmr)，其�
 - 查看日期：2026-12-10
 
 **许可**：本仓库的 MIT license 不覆盖这些素材；按原作者的说明使用；商用或单独转发素材请先联系原作者。
+
+**怎么用的**：程序把这些片段原样播放。引擎只决定哪一段在什么时候、从哪只耳朵放出来，做的处理只有音量、淡入淡出、远耳上限和耳机补偿这类播放时的调整。这些片段没有被用来训练任何生成式模型（包括语音和音效模型）。这个项目里的“AI”，指的是 AI agent 可以发命令来控制播放；这只是使用程序的一种方式，和人直接发命令、写编排是一样的。演示里说话的声音是另外用 Kokoro-82M 合成的，和这些片段无关。
+
+**致原作者**：如果您不希望这些片段出现在这里，请在本仓库开一个 issue，我们会尽快移除。
+
+> **使い方について**：これらの音声は、プログラムがそのまま再生しています。エンジンが決めるのは、どの区間をいつ、どちらの耳で流すかだけで、加える処理は音量、フェード、反対側の耳の音量の上限、ヘッドホン補正といった再生時の調整に限られます。生成AIモデル（音声や効果音のモデルを含む）の学習には一切使用していません。このプロジェクトの「AI」とは、AIエージェントがコマンドを送って再生を操作できるという意味で、人が直接コマンドを送ったり台本を書いたりするのと同じく、使い方の一つにすぎません。デモで話している声は Kokoro-82M で別に合成したもので、これらの音声とは関係ありません。
+>
+> **制作者の方へ**：ここに掲載されることを望まれない場合は、このリポジトリで issue を開いてお知らせください。速やかに削除いたします。
+
+> **How they are used**: the program plays these clips back as they are. The engine only decides which part plays when and in which ear; the only processing is playback adjustment such as volume, fades, the far-ear cap and headphone compensation. They have not been used to train any generative model, including voice or sound models. "AI" in this project means that an AI agent can send the commands that control playback — one way to use the program, like a person sending commands or writing a scene. The voice in the demos is synthesised separately with Kokoro-82M and has nothing to do with these clips.
+>
+> **To the creator**: if you would rather these clips were not here, please open an issue in this repository and we will remove them promptly.
 
 格式：48 kHz 立体声 Opus，160 kbps，从原视频音轨直接切出，没有做响度或其他处理（响度对齐由引擎做）。每个片段的工具、耳朵、原片起止秒数和声音备注见同目录的 `manifest.json`。
 

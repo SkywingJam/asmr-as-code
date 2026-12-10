@@ -103,7 +103,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 代码用 [MIT License](LICENSE)。**MIT 不覆盖素材文件**，每份素材的来源和许可见 [ASSETS.md](ASSETS.md)：
 
-- `assets/mtokn/`：YouTube 频道 [MTO KN](https://www.youtube.com/@jojokeiosu) 的音效片段。频道简介写着“音声の使用につきましては基本的にフリーですのでご自由に使っていただいてかまいません。” 按原作者的说明使用；商用或单独转发这些素材，请先联系原作者。
+- `assets/mtokn/`：YouTube 频道 [MTO KN](https://www.youtube.com/@jojokeiosu) 的音效片段。频道简介写着“音声の使用につきましては基本的にフリーですのでご自由に使っていただいてかまいません。” 按原作者的说明使用；商用或单独转发这些素材，请先联系原作者。这些片段只由程序原样播放，没有被用来训练任何生成式模型；原作者如果不希望它们出现在这里，开 issue 告诉我们就会移除（详见 [ASSETS.md](ASSETS.md)）。
 - `assets/voice/`：Kokoro-82M（Apache-2.0）生成的人声。
 - `asmr_as_code/assets/ir/`：TH Köln 的 KU100 近场 HRIR 和 HUTUBS 耳廓数据，CC BY 4.0。
 
