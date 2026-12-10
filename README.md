@@ -72,7 +72,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 - **素材清单**（[docs/catalog-format.md](docs/catalog-format.md)）：每种工具有哪些段、在哪只耳朵、响度怎么对齐；一段快播完时，引擎自动接同工具同侧的下一段。单次音效（比如一口吐气）单独列。
 - **编排**（[docs/scenes-and-api.md](docs/scenes-and-api.md)）：离线是带时间的事件列表，实时是同一套命令走 HTTP。`open`、`bed`、`side`、`say`、`stop`、`resume`、`seq`、`end` 等。
 - **排队和插入**：`say` 默认排队，等前面的动作做完再说；`mode: "insert"` 是插话，语音一好就说，不打断排着的动作。换工具、换边是“停顿换”：这一下做完，淡出，可选说一句，新段从一下的开头起。
-- **人声的位置**：人声用 KU100 近场 HRIR 卷积，听起来在耳边；说话时背景压低，落在接下来最安静的地方。`then` 可以在话后接一口吐气。
+- **人声的位置**：人声用 KU100 近场 HRIR 卷积，听起来在耳边；`side: "C"` 放在正前方（适合旁白）。说话时背景压低，落在接下来最安静的地方。`then` 可以在话后接一口吐气。
 - **两个声音**：一场里可以有第二个声音，各占一只耳朵，轮流说话。
 - **TTS 可以换**：接口是 `tts(text, voice) -> wav_path`。自带不出声的假实现（测试用）、Fish Audio（key 只从环境变量 `FISH_API_KEY` 读）和 Kokoro（可选依赖）。也可以全部用预先生成的音频（`clip`）。
 - **推流**：混音领先墙钟 0.5 秒，每 0.1 秒一块，ffmpeg 编成 AAC、1 秒一段的 HLS，浏览器用原生 `<audio>` 播放。`/state` 看现场，`/events` 拉事件。

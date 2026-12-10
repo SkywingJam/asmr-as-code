@@ -35,7 +35,7 @@
 | `shot` | 附加单次音效，`source` 为文件名，`tool` 为类型，例如 `breath`；`mode` 对应所属命令 |
 | `insert` | 插入语音的总占用，含后接单次音效和间隔；与同一事件的 `voice`、`shot` 重叠，展示时不要当作重复音轨 |
 
-`side` 通常是 `L`、`R` 或 `both`。使用移动近场 HRIR 的语音为 `moving`，另含 `from_side`、`to_side` 和 `move_s`。固定位置以实际选中的语音变体记录。`voice.clip` 相对于素材清单目录；`source_start` 基于仓库内剪好的文件，不是原始视频，原视频区间见素材 manifest。
+`side` 通常是 `L`、`R` 或 `both`，正前方的人声是 `C`。使用移动近场 HRIR 的语音为 `moving`，另含 `from_side`、`to_side`（可以是 `C`）和 `move_s`。固定位置以实际选中的语音变体记录。`voice.clip` 相对于素材清单目录；`source_start` 基于仓库内剪好的文件，不是原始视频，原视频区间见素材 manifest。
 
 例如，插话在 18 秒提交，寻找背景的较安静落点后可在 18.815 秒开始。其 `commands.executed_at` 是 18，`voice.start` 和 `insert.start` 则是 18.815。排队语音等待前面的命令，提交时刻与实际开始时刻通常相差更大。
 

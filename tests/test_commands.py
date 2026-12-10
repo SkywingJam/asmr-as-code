@@ -30,6 +30,13 @@ INVALID_COMMANDS = [
     ({'op': 'say', 'text': 'valid', 'then': 'bad'}, 'then'),
     ({'op': 'say', 'text': 'valid', 'then': {'side': 'wrong'}}, 'side'),
     ({'op': 'side', 'side': 'both'}, 'side'),
+    ({'op': 'side', 'side': 'C'}, '正前方'),
+    ({'op': 'bed', 'tool': 'keyboard', 'side': 'C'}, '正前方'),
+    ({'op': 'stop', 'side': 'C'}, '正前方'),
+    ({'op': 'say', 'text': 'valid', 'side': 'c'}, 'side'),
+    ({'op': 'say', 'text': 'valid', 'side': 'C', 'then': {'shot': 'breath'}}, 'then.side'),
+    ({'op': 'say', 'text': 'valid', 'then': {'side': 'C'}}, 'then.side'),
+    ({'op': 'side', 'say': {'text': 'valid', 'side': 'C', 'then': {'side': 'same'}}}, 'then.side'),
     ({'op': 'bed', 'tool': 'missing'}, '音效'),
     ({'op': 'bed', 'tool': []}, 'tool'),
     ({'op': 'bed', 'tool': 'keyboard', 'side': []}, 'side'),
@@ -94,6 +101,25 @@ class CommandTests(unittest.TestCase):
         run(self.mixer, 1)
         self.assertFalse(self.mixer.paused)
         self.assertFalse(self.mixer.plane['paused'])
+
+    def test_second_voice_may_speak_in_front_before_pairing(self):
+        commands = [
+            {'op': 'say', 'text': 'front', 'voice': 'partner', 'side': 'C'},
+            {'op': 'talk', 'lines': ['front talk'], 'voice': 'partner', 'side': 'C'},
+            {'op': 'side', 'side': 'R', 'say': {'text': 'front switch', 'voice': 'partner', 'side': 'C'}},
+            {'op': 'seq', 'steps': [{'op': 'stop'}, {'op': 'say', 'text': 'front in a sequence', 'voice': 'partner', 'side': 'C'}]},
+        ]
+        for cmd in commands:
+            with self.subTest(cmd=cmd):
+                self.server.command(cmd)
+        items = settle(self.mixer)
+        self.assertEqual(len(items), 5)
+        for item in items:
+            if item['line']:
+                self.assertEqual(item['line']['side'], 'C')
+                self.assertTrue(item['fixed_ear'], 'a second voice stays where it is written')
+        with self.assertRaisesRegex(ValueError, 'L、R 或 C'):
+            self.server.command({'op': 'say', 'text': 'nowhere', 'voice': 'partner'})
 
     def test_hold_allows_explicit_say_and_following_stop(self):
         for pair in (False, True):

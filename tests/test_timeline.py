@@ -68,6 +68,24 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(shot['source'], 'shot.wav')
         check_side(audio[int(shot['start']*48000):int(shot['end']*48000)], 'L')
 
+    def test_centre_line_and_moves_in_and_out_of_it(self):
+        from tools.make_demo import generate
+        catalog = generate(self.root / 'audio')
+        clip = str(self.root / 'long.wav')
+        write_wav(clip, 48000, np.random.default_rng(1).standard_normal(4 * 48000) * 0.05)
+        scene = {'duration': 30, 'catalog': str(catalog), 'events': [
+            {'t': 0, 'cmd': {'op': 'say', 'clip': clip, 'side': 'C', 'mode': 'insert'}},
+            {'t': 6, 'cmd': {'op': 'bed', 'tool': 'keyboard', 'side': 'L'}},
+            {'t': 8, 'cmd': {'op': 'side', 'side': 'R', 'say': {'clip': clip}}},
+            {'t': 16, 'cmd': {'op': 'side', 'side': 'L', 'say': {'clip': clip, 'side': 'C'}}}]}
+        audio, data = self.render_scene(scene)
+        lines = [i for i in data['intervals'] if i['kind'] == 'voice']
+        self.assertEqual([i['side'] for i in lines], ['C', 'moving', 'moving'])
+        self.assertEqual((lines[1]['from_side'], lines[1]['to_side']), ('C', 'R'))
+        self.assertEqual((lines[2]['from_side'], lines[2]['to_side']), ('R', 'C'))
+        first = audio[int(lines[0]['start'] * 48000):int(lines[0]['end'] * 48000)]
+        self.assertLess(abs(10 * np.log10(np.mean(first[:, 0] ** 2) / np.mean(first[:, 1] ** 2))), 1.0)
+
     def test_voice_directory_rejects_mismatched_script(self):
         scene = {'duration': 1, 'voice_dir': '.', 'events': [
             {'t': 0, 'cmd': {'op': 'say', 'utterance': '01', 'text': 'wrong'}}]}

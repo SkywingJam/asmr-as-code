@@ -605,7 +605,7 @@ class Server:
                 room = self.TALK_MAX_LINES - len(mine)
                 if room <= 0:
                     raise ValueError('开场前最多留 %d 段，开始以后再留' % self.TALK_MAX_LINES)
-                extra = dict({'voice': cmd['voice']} if cmd.get('voice') else {}, **{'side': cmd['side']} if cmd.get('side') in ('L', 'R') else {}, **{'who': who} if who else {})
+                extra = dict({'voice': cmd['voice']} if cmd.get('voice') else {}, **{'side': cmd['side']} if cmd.get('side') in ('L', 'R', 'C') else {}, **{'who': who} if who else {})
                 self.pending_talk += [dict({'text': t}, **extra) for t in cmd['lines']][:room]
                 out = {'ids': ['later'] * min(room, len(cmd['lines'])), 'later': True}
                 left = list(range(room + 1, len(cmd['lines']) + 1))
@@ -667,8 +667,8 @@ class Server:
         if bad:
             raise ValueError('没有配置这个声音：%s（voices 里有 %s）' % ('、'.join(sorted({json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v for v in bad})), '、'.join(self.voices)))
         pair = self.engine is not None and self.engine.pair is not None and (cmd.get('op') != 'open')
-        if not pair and any((eng.other_voice({'voice': v}) and ear not in ('L', 'R') for v, ear in lines)):
-            raise ValueError('%s的话要写在哪只耳朵（L 或 R）' % '、'.join(sorted({v for v, ear in lines if eng.other_voice({'voice': v}) and ear not in ('L', 'R')})))
+        if not pair and any((eng.other_voice({'voice': v}) and ear not in ('L', 'R', 'C') for v, ear in lines)):
+            raise ValueError('%s的话要写在哪里说（L、R 或 C）' % '、'.join(sorted({v for v, ear in lines if eng.other_voice({'voice': v}) and ear not in ('L', 'R', 'C')})))
     SEQ_OPS = ('say', 'stop', 'bed', 'side', 'resume', 'talk', 'swap')
     SEQ_MAX = 4
 

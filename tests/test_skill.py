@@ -140,6 +140,11 @@ class SkillScriptTests(unittest.TestCase):
         out = self.asmr('talk', 'first part', 'second part', 'R').stdout
         self.assertIn('2 段', out)
         self.assertGreaterEqual(self.get('/state')['talk'] + self.get('/state')['talk_said'], 2)
+        self.asmr('say', 'straight in front', 'C')
+        run = self.asmr('say', 'front with a breath', 'C', '--breath', ok=False)
+        self.assertIn('then.side', run.stderr)
+        run = self.asmr('bed', 'keyboard', 'C', ok=False)
+        self.assertIn('正前方', run.stderr)
         self.asmr('hold', '30')
         self.assertTrue(self.get('/state')['held'])
         self.asmr('say', 'answering the listener', '--insert', '--fresh')

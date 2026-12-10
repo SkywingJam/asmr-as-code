@@ -254,10 +254,27 @@ def arc_scale(side, name='ku100-D-arc', ear='ku100-D-near'):
         _ARC[key] = float((a[:n] * b[:n]).sum() / (a[:n] * a[:n]).sum())
     return _ARC[key]
 
+def ir_centre(x, name='ku100-D-arc'):
+    """A voice straight in front: the arc table's 0° response (the only frontal one we have)."""
+    from scipy.signal import fftconvolve
+    if name not in _ARC:
+        move_voice(np.zeros((1, 2)), 0, 0, 0, name)
+    us, H = _ARC[name]
+    h = H[int(np.argmin(np.abs(us)))]
+    m = x.mean(axis=1)
+    return np.stack([fftconvolve(m, h[:, c]) for c in range(2)], axis=1)
+
 def place_voice(x, e):
     if e.get('as_is'):
         return x
     side = e.get('side')
+    if side == 'C':
+        if e.get('model') == 'raw':
+            m = x.mean(axis=1)
+            return np.stack([m, m], axis=1)
+        if e.get('model') == 'ku100' or str(e.get('model', '')).startswith('ir:'):
+            return ir_centre(x)
+        return pan(x, 0)
     if side not in ('L', 'R'):
         return pan(x, e.get('pan', 0))
     if e.get('model') == 'raw':

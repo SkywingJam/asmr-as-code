@@ -60,6 +60,14 @@ class DemoPageDataTests(unittest.TestCase):
                 for tool in {row['tool'] for row in demo['beds'] + demo['shots']}:
                     self.assertTrue(demo['tools'][tool]['zh'] and demo['tools'][tool]['en'])
 
+    def test_a_centre_line_passes_through_the_page_data(self):
+        row = {'kind': 'voice', 'start': 1.0, 'end': 2.0, 'event_id': 0, 'side': 'C',
+               'text': 'front', 'mode': 'queue', 'op': 'say'}
+        moving = dict(row, start=3.0, end=4.0, side='moving', from_side='C', to_side='R', move_s=2.5)
+        demo = build_demo_page.demo_data('zh', {'duration': 90, 'commands': [], 'intervals': [row, moving]}, {})
+        self.assertEqual([line['side'] for line in demo['lines']], ['C', 'moving'])
+        self.assertEqual(demo['lines'][1]['from_side'], 'C')
+
     def test_page_files_reference_only_local_assets(self):
         html = (ROOT / 'docs/demo/index.html').read_text(encoding='utf-8')
         for name in ('data.js', 'app.js', 'style.css'):

@@ -16,6 +16,7 @@ ROOT = os.path.dirname(HERE)
 from . import mix, peq
 SR = 48000
 ARC_MODEL = 'ir:ku100-D-near'
+ARC_U = {'L': -90.0, 'C': 0.0, 'R': 90.0}  # where each side sits on the arc table (C: straight in front)
 CFG = {'bed_fade_in_ms': 120,
  'bed_fade_out_ms': 200,
  'bed_lufs': -28.0,
@@ -162,7 +163,9 @@ def check_command(cmd):
     for field in ('who', 'voice', 'tool'):
         if field in cmd and (not isinstance(cmd[field], str) or not cmd[field].strip()):
             raise ValueError('%s 要是非空字符串' % field)
-    sides = (None, 'L', 'R', 'both', 'keep') if op in ('bed', 'open') else (None, 'L', 'R')
+    sides = (None, 'L', 'R', 'both', 'keep') if op in ('bed', 'open') else (None, 'L', 'R', 'C') if op in ('say', 'talk') else (None, 'L', 'R')
+    if cmd.get('side') == 'C' and 'C' not in sides:
+        raise ValueError('side C（正前方）只给说话用（say、talk，或命令里 say 的那句）：%s 的音效都是贴着耳朵录的，没有正前方的录音' % op)
     if cmd.get('side') not in sides:
         raise ValueError('side 只能是 %s' % '、'.join(s for s in sides if s is not None))
     if op == 'say' and cmd.get('mode') not in (None, 'queue', 'insert'):
@@ -183,8 +186,12 @@ def check_command(cmd):
         then = cmd['then']
         if not isinstance(then, dict):
             raise ValueError('then 要是一个 JSON 对象')
+        if then.get('side') == 'C':
+            raise ValueError('then.side 不能是 C：吹气只有贴着左耳或右耳的录音，没有正前方的')
         if then.get('side', 'same') not in ('same', 'L', 'R'):
             raise ValueError('then.side 只能是 same、L 或 R')
+        if then.get('side', 'same') == 'same' and cmd.get('side') == 'C':
+            raise ValueError('正前方（C）的这句后面接吹气，then.side 要写 L 或 R：吹气只有贴着左耳或右耳的录音')
         if 'shot' in then and (not isinstance(then['shot'], str) or not then['shot'].strip()):
             raise ValueError('then.shot 要是非空字符串')
         for field in ('gap', 'offset_db', 'fade_in_ms', 'fade_out_ms'):
@@ -442,6 +449,8 @@ class Engine:
         self.lim_buf = np.zeros((self.LIM_LOOKAHEAD, 2))
         self.busy_until = 0
         self.voice_end = 0
+        self.voice_at = None      # where the last line was heard: L, R or C
+        self.voice_at_of = {}     # the same for each voice, so a switch line starts where its own voice last was
         self.inserts = []
         self.queue = collections.deque()
         self.talk = collections.deque()
@@ -650,22 +659,31 @@ class Engine:
             y, l = mix.to_lufs(mix.place_voice(x, e), target)
             item['voice'] = self._finish(y, line, line.get('side'), item)
             pair_line = bool(self.pair) and (item['cmd'].get('op') in ('say', 'talk', 'bed') or item.get('lane') == 'partner' or (item.get('swap') and other_voice(line)))
-            if pair_line or (item['cmd'].get('op') == 'say' and (not line.get('side')) and (not line.get('pan'))):
+            centre = line.get('side') == 'C'
+            if (pair_line or (item['cmd'].get('op') == 'say' and (not line.get('side')) and (not line.get('pan')))) and (not centre):
                 item['ears'] = {}
                 for s in ('L', 'R'):
                     ys, _ = mix.to_lufs(mix.place_voice(x, dict(e, side=s)), target)
                     item['ears'][s] = self._finish(ys, line, s, item)
-            item['fixed_ear'] = bool(other_voice(line) and line.get('side') in ('L', 'R'))
-            if item['cmd'].get('op') in ('side', 'bed', 'swap') and (not item['fixed_ear']) and (not pair_line):
+            item['fixed_ear'] = bool(other_voice(line) and line.get('side') in ('L', 'R', 'C'))
+            moves = CFG.get('switch_move_s') and CFG['voice_model'] == ARC_MODEL
+            gain = lambda lu: 10 ** ((target - lu) / 20) if np.isfinite(lu) else 1.0
+            if item['cmd'].get('op') in ('side', 'bed', 'swap') and (not item['fixed_ear']) and (not pair_line) and centre:
+                # said from the front while the hands change ears: the voice comes from the old ear to 0°
+                item['variants'] = {'C': item['voice']}
+                if moves:
+                    for frm in ('L', 'R'):
+                        ym = mix.move_voice(x, ARC_U[frm], 0.0, CFG['switch_move_s']) * gain(l)
+                        item['variants'][frm, 'C'] = self._finish(ym, line, 'C', item)
+            elif item['cmd'].get('op') in ('side', 'bed', 'swap') and (not item['fixed_ear']) and (not pair_line):
                 item['variants'] = {}
                 for s in ('L', 'R'):
                     ys, ls = mix.to_lufs(mix.place_voice(x, dict(e, side=s)), target)
                     item['variants'][s] = self._finish(ys, line, s, item)
-                    if CFG.get('switch_move_s') and CFG['voice_model'] == ARC_MODEL:
-                        frm = 'R' if s == 'L' else 'L'
-                        u0 = 90.0 if frm == 'R' else -90.0
-                        ym = mix.move_voice(x, u0, -u0, CFG['switch_move_s']) * mix.arc_scale(s) * (10 ** ((target - ls) / 20) if np.isfinite(ls) else 1.0)
-                        item['variants'][frm, s] = self._finish(ym, line, s, item)
+                    if moves:
+                        for frm in ('R' if s == 'L' else 'L', 'C'):
+                            ym = mix.move_voice(x, ARC_U[frm], ARC_U[s], CFG['switch_move_s']) * mix.arc_scale(s) * gain(ls)
+                            item['variants'][frm, s] = self._finish(ym, line, s, item)
             if other_voice(line) and (not self.duo):
                 self.duo = True
                 self._note("duo session (a line in %s's voice is ready)" % other_voice(line))
@@ -866,6 +884,11 @@ class Engine:
 
     def _spoke(self, start, voice, item):
         self.spoken.append((start, start + len(voice)))
+        if item is not None and item.get('line'):
+            np_ = self.now_playing or {}
+            side = item['line'].get('side') or (self.ear_of(self.line_who(item)) if self.pair else None) or np_.get('side')
+            self.voice_at = side if side in ('L', 'R', 'C') else None
+            self.voice_at_of[self.line_who(item)] = self.voice_at
         self.mouth_lines.append([start, start + len(voice), self._line_voice(item)])
         if item is not None and item.get('line'):
             self.last_speaker = self.line_who(item)
@@ -887,15 +910,19 @@ class Engine:
         lane_was = self.plane['tool'] if not self.plane['paused'] else None
         pstop = self._stop_lane() if lane_was else stop
         nxt = max(stop, pstop)
-        voice, v0, moving = (None if item['error'] else item['voice'], None, False)
+        voice, v0, moving, dest = (None if item['error'] else item['voice'], None, False, None)
         if voice is not None:
             if self.line_who(item) == main and item.get('variants'):
-                moving = bool(CFG.get('switch_move_s')) and (old, new_main) in item['variants']
-                voice = item['variants'][old, new_main] if moving else item['variants'].get(new_main, voice)
+                dest = 'C' if item['line'].get('side') == 'C' else new_main
+                start = self._move_start(self.voice_at_of.get(main), old, dest)
+                moving = bool(CFG.get('switch_move_s')) and start != dest and (start, dest) in item['variants']
+                voice = item['variants'][start, dest] if moving else item['variants'].get(dest, voice)
             else:
                 voice = item.get('ears', {}).get(new_partner, voice)
             v0 = max(nxt + int(CFG['gap_before'] * SR), self.voice_end + int(CFG['line_gap_s'] * SR))
             self._put_voice(v0, voice, item)
+            if dest:
+                self.voice_at = self.voice_at_of[main] = dest
             nxt = v0 + len(voice)
         b0 = nxt + int(CFG['gap_after'] * SR)
         if moving:
@@ -910,6 +937,14 @@ class Engine:
         if lane_was:
             self._start_lane(lane_was, new_partner, b0 + int(0.3 * SR))
         self.busy_until = b0
+
+    @staticmethod
+    def _move_start(heard_at, bed_was, dest):
+        """Where a switch line starts. To the front (C): from where the voice was last heard, else from the bed's old ear;
+        already in front, it stays. To an ear: from the front if the last line was there, else from the bed's old ear."""
+        if dest == 'C':
+            return heard_at if heard_at in ('L', 'R', 'C') else bed_was
+        return 'C' if heard_at == 'C' else bed_was
 
     def _stop_main(self):
         cur = self._current()
@@ -1306,6 +1341,7 @@ class Engine:
                 cur.stop_at = stop
                 self.positions[self._pos_key(cur.span.source, cur.span.span_i, None)] = cur.span.t0 + cur.src_index(stop) / SR
         nxt = stop
+        heard_at = self.voice_at_of.get(self._line_voice(item))   # where this voice's previous line was heard, before this one is placed
         if voice is not None:
             v0 = max(stop + int(CFG['gap_before'] * SR), self.voice_end + int(CFG['line_gap_s'] * SR))
             self.voices.append((v0, voice))
@@ -1340,15 +1376,21 @@ class Engine:
         b0 = nxt + int(CFG['gap_after'] * SR) if cur or voice is not None else nxt
         was = cur.span.side if cur else (self._stopped or {}).get('side')
         variants = item.get('variants') or {}
-        if voice is not None and variants and (here in ('L', 'R')):
-            moving = CFG.get('switch_move_s') and was in ('L', 'R') and (was != here) and ((was, here) in variants)
-            voice = variants[was, here] if moving else variants.get(here, voice)
+        # the line goes to the new ear, or stays in front when it is written as C; it starts where the last line was heard
+        dest = 'C' if (item.get('line') or {}).get('side') == 'C' else here
+        start = self._move_start(heard_at, was, dest)
+        moving = False
+        if voice is not None and variants and (dest in ('L', 'R', 'C')):
+            moving = bool(CFG.get('switch_move_s')) and start in ('L', 'R', 'C') and (start != dest) and ((start, dest) in variants)
+            voice = variants[start, dest] if moving else variants.get(dest, voice)
             self.voices[-1] = (self.voices[-1][0], voice)
             self.voice_end = max(self.voice_end, self.voices[-1][0] + len(voice))
             b0 = max(b0, self.voices[-1][0] + len(voice) + int(CFG['gap_after'] * SR))
-        if voice is not None and (not item.get('fixed_ear')) and CFG.get('switch_move_s') and (was in ('L', 'R')) and (here in ('L', 'R')) and (here != was):
+            self.voice_at = self.voice_at_of[self._line_voice(item)] = dest
+        ear_change = was in ('L', 'R') and here in ('L', 'R') and here != was
+        if voice is not None and (not item.get('fixed_ear')) and CFG.get('switch_move_s') and (ear_change or moving):
             b0 = max(b0, v0 + int(CFG['switch_move_s'] * SR))
-            self._note('moving to %s for %.1fs from +%.2fs' % (here, CFG['switch_move_s'], (v0 - self.t) / SR))
+            self._note('moving to %s for %.1fs from +%.2fs' % (dest, CFG['switch_move_s'], (v0 - self.t) / SR))
         self.clips.append(BedClip(span, b0, span.base + on, span.fade_in))
         self.paused = False
         self.now_playing = {'tool': sp['tool'], 'side': here, 'source': src['id'], 'at': round(span.t0 + (span.base + on) / SR, 1)}

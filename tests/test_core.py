@@ -35,6 +35,17 @@ def settle(mixer):
 def run(mixer, seconds):
     return np.concatenate([mixer.step(4800) for _ in range(round(seconds * 10))])
 
+def placed(mixer, item, seconds=12):
+    """Run the mixer until one of the item's prepared voices is placed; return which one ('voice' or a variant key)."""
+    options = list((item.get('variants') or {}).items()) + [('voice', item['voice'])]   # a variant may be the voice itself
+    for _ in range(round(seconds * 10)):
+        mixer.step(4800)
+        for _, audio in mixer.voices:
+            for key, value in options:
+                if audio is value:
+                    return key
+    raise AssertionError('the line was not placed')
+
 class CoreTests(unittest.TestCase):
 
     @classmethod
@@ -188,6 +199,114 @@ class CoreTests(unittest.TestCase):
         result = mix.ir_voice(x, 'L', 'ku100-D-near')
         expected = np.stack([np.convolve(x[:, 0], h[:, c]) for c in range(2)], axis=1)
         np.testing.assert_allclose(result, expected, atol=1e-12)
+
+    def test_centre_voice_is_balanced_and_hrir_processed(self):
+        rng = np.random.default_rng(3)
+        mono = rng.standard_normal(48000) * 0.05
+        x = np.stack([mono, mono], axis=1)
+        y = mix.place_voice(x, {'side': 'C', 'pan': 0, 'model': 'ir:ku100-D-near'})
+        self.assertLess(abs(10 * np.log10(np.mean(y[:, 0] ** 2) / np.mean(y[:, 1] ** 2))), 1.0)
+        us, H = mix._ARC['ku100-D-arc']
+        h = H[int(np.argmin(np.abs(us)))]
+        self.assertEqual(us[int(np.argmin(np.abs(us)))], 0)
+        expected = np.stack([np.convolve(mono, h[:, c]) for c in range(2)], axis=1)
+        np.testing.assert_allclose(y, expected, atol=1e-9)
+        # Not the plain mono line: the ears differ a little, and the head colours the sound.
+        self.assertGreater(np.mean((y[:, 0] - y[:, 1]) ** 2) / np.mean(y[:, 0] ** 2), 0.01)
+        spectrum = 20 * np.log10(np.abs(np.fft.rfft(h, 4800, axis=0)) + 1e-12)
+        band = spectrum[30:1200]  # 300 Hz to 12 kHz
+        self.assertGreater(np.min(band.max(axis=0) - band.min(axis=0)), 6)
+        raw = mix.place_voice(x, {'side': 'C', 'model': 'raw'})
+        np.testing.assert_array_equal(raw[:, 0], raw[:, 1])
+
+    def test_centre_line_through_the_engine(self):
+        self.mixer.submit({'op': 'say', 'clip': self.clip, 'side': 'C'})
+        item = settle(self.mixer)[0]
+        voice = item['voice']
+        self.assertLess(abs(10 * np.log10(np.mean(voice[:, 0] ** 2) / np.mean(voice[:, 1] ** 2))), 1.0)
+        self.assertNotIn('ears', item)
+        _, loudness = mix.to_lufs(voice, -28)
+        ear = engine.Engine(str(self.catalog), tts=self.fake)
+        ear.submit({'op': 'say', 'clip': self.clip, 'side': 'L'})
+        _, ear_loudness = mix.to_lufs(settle(ear)[0]['voice'], -28)
+        self.assertAlmostEqual(loudness, ear_loudness, delta=0.5)
+        run(self.mixer, 4)
+        self.assertEqual(self.mixer.voice_at, 'C')
+
+    def test_switching_into_and_out_of_centre(self):
+        rng = np.random.default_rng(5)
+        long_clip = str(self.root / 'long-voice.wav')
+        write_wav(long_clip, 48000, rng.standard_normal(4 * 48000) * 0.05)
+        def db(part):
+            return 10 * np.log10(np.mean(part[:, 0] ** 2) / np.mean(part[:, 1] ** 2))
+        self.mixer.submit({'op': 'bed', 'tool': 'keyboard', 'side': 'R'})
+        run(self.mixer, 2)
+        self.mixer.voice_at = 'R'
+        # Into C: the line said from the front while the hands go to the other ear.
+        self.mixer.submit({'op': 'side', 'side': 'L', 'say': {'clip': long_clip, 'side': 'C'}})
+        item = settle(self.mixer)[0]
+        self.assertEqual(set(item['variants']), {'C', ('L', 'C'), ('R', 'C')})
+        moving = item['variants']['R', 'C']
+        self.assertLess(db(moving[:9600]), -6)
+        self.assertLess(abs(db(moving[-48000:])), 1.0)
+        run(self.mixer, 8)
+        self.assertEqual(self.mixer.voice_at, 'C')
+        self.assertTrue(any('moving to C' in h for h in self.mixer.history))
+        self.assertEqual(self.mixer.now_playing['side'], 'L')
+        # Out of C: the next switch line starts in front and ends at the new ear.
+        self.mixer.submit({'op': 'side', 'side': 'R', 'say': {'clip': long_clip}})
+        item = settle(self.mixer)[0]
+        self.assertIn(('C', 'R'), item['variants'])
+        moving = item['variants']['C', 'R']
+        self.assertLess(abs(db(moving[:2400])), 1.5)
+        self.assertLess(db(moving[-48000:]), -6)
+        run(self.mixer, 8)
+        self.assertEqual(self.mixer.voice_at, 'R')
+        self.assertTrue(any('moving to R' in h for h in self.mixer.history))
+
+    def test_two_centre_lines_in_a_row_stay_in_front(self):
+        self.mixer.submit({'op': 'bed', 'tool': 'keyboard', 'side': 'L'})
+        run(self.mixer, 2)
+        self.mixer.submit({'op': 'say', 'clip': self.clip, 'side': 'C'})
+        settle(self.mixer)
+        run(self.mixer, 4)
+        self.assertEqual(self.mixer.voice_at, 'C')
+        self.mixer.submit({'op': 'side', 'side': 'R', 'say': {'clip': self.clip, 'side': 'C'}})
+        item = settle(self.mixer)[0]
+        self.assertEqual(placed(self.mixer, item), 'C')
+        # a line last heard at the right ear goes from there to the front, whichever ear the bed was on
+        self.mixer.submit({'op': 'say', 'clip': self.clip, 'side': 'R'})
+        placed(self.mixer, settle(self.mixer)[0], seconds=20)
+        self.assertEqual(self.mixer.voice_at, 'R')
+        self.mixer.submit({'op': 'side', 'side': 'L', 'say': {'clip': self.clip, 'side': 'C'}})
+        item = settle(self.mixer)[0]
+        self.assertEqual(self.mixer.now_playing['side'], 'R')
+        self.assertEqual(placed(self.mixer, item), ('R', 'C'))
+
+    def test_prepared_switch_line_moves_from_a_later_centre_insert(self):
+        self.mixer.submit({'op': 'bed', 'tool': 'keyboard', 'side': 'L'})
+        run(self.mixer, 2)
+        self.mixer.submit({'op': 'side', 'side': 'R', 'say': {'clip': self.clip}})
+        switch = settle(self.mixer)[0]
+        self.mixer.submit({'op': 'say', 'clip': self.clip, 'side': 'C', 'mode': 'insert'})
+        settle(self.mixer)
+        self.assertEqual(placed(self.mixer, switch), ('C', 'R'))
+
+    def test_pair_swap_moves_the_main_voice_through_the_front(self):
+        self.mixer.setup_pair('R', 'partner')
+        self.mixer.submit({'op': 'bed', 'tool': 'keyboard', 'side': 'R'})
+        run(self.mixer, 2)
+        main_ear = self.mixer.pair['ears']['main']
+        self.mixer.submit({'op': 'swap', 'say': {'clip': self.clip, 'side': 'C'}})
+        item = settle(self.mixer)[0]
+        self.assertEqual(placed(self.mixer, item), (main_ear, 'C'))
+        run(self.mixer, 6)
+        self.assertEqual(self.mixer.voice_at, 'C')
+        # the next swap line without a side starts in front, where the main voice was last heard
+        new_main = self.mixer.pair['ears']['main']
+        self.mixer.submit({'op': 'swap', 'say': {'clip': self.clip}})
+        item = settle(self.mixer)[0]
+        self.assertEqual(placed(self.mixer, item), ('C', 'L' if new_main == 'R' else 'R'))
 
     def test_moving_voice_changes_dominant_ear(self):
         rng = np.random.default_rng(2)

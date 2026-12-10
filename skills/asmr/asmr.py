@@ -7,15 +7,16 @@ python3 asmr.py <command> ...
   tools [--duo]                       what can be played, calmest first; --duo: what a duo session can play
   open <tool> [L|R] ["opening line"] [--duo] [--sleep|--day]
                                       start a session and print the link for the listener
-  say "line" [L|R] [--insert] [--fresh] [--breath] [--voice ID]
+  say "line" [L|R|C] [--insert] [--fresh] [--breath] [--voice ID]
                                       say a line (queued after the current action; --insert: as soon as it is ready;
                                       --fresh with --insert: drop the talk lines still waiting)
   bed <tool> [L|R] ["line"] [--breath]   change tool after this stroke (no ear: keep the current one)
   side [L|R] ["line"] [--breath]      other ear (or the one given); a line moves with the voice
   swap ["line"] [--breath]            duo session: the two voices change ears, tools going with them
-  stop ["line"] [L|R] [--breath] [--voice ID]   pause the sounds after this stroke
+  stop ["line"] [L|R|C] [--breath] [--voice ID]   pause the sounds after this stroke
   resume                              go on
-  talk "part" ["part" ...] [L|R] [--voice ID]   up to 4 parts said one by one while this action goes on
+  talk "part" ["part" ...] [L|R|C] [--voice ID]   up to 4 parts said one by one while this action goes on
+                                      C: a line straight in front, not at an ear (lines only: sounds and breaths are recorded at an ear)
   hold [seconds] | release            hold the waiting talk while you answer the listener / let it go on
   quieter | louder                    sounds 3 dB down / up (voices stay)
   end ["closing line"] [--breath]     finish
@@ -32,8 +33,8 @@ import urllib.request
 
 URL = os.environ.get("ASMR_URL", "http://127.0.0.1:8000").rstrip("/")
 WHO = os.environ.get("ASMR_WHO", "").strip() or None
-SIDES = {"L": "左耳", "R": "右耳", "both": "两耳"}
-SIDE_WORDS = {"L": "L", "R": "R", "LEFT": "L", "RIGHT": "R", "左": "L", "右": "R", "左耳": "L", "右耳": "R"}
+SIDES = {"L": "左耳", "R": "右耳", "C": "正前方", "both": "两耳"}
+SIDE_WORDS = {"L": "L", "R": "R", "C": "C", "LEFT": "L", "RIGHT": "R", "CENTER": "C", "CENTRE": "C", "左": "L", "右": "R", "左耳": "L", "右耳": "R", "正中": "C", "正前方": "C"}
 STEPS = ("say", "bed", "side", "stop", "resume", "talk", "swap")
 SESSION = {"off": "没开", "ready": "等听众点开始", "opening": "正在开场", "live": "进行中", "closing": "在收尾"}
 
@@ -95,7 +96,7 @@ def parse(args, flags=(), texts=1, sides=True):
         else:
             out.append(a)
     if len(out) > texts:
-        fail("多了参数：%s。%s" % (" ".join(out[texts:]), "一句话放在一对引号里。" if texts else "这个命令后面只能跟 L 或 R。" if sides else "这个命令后面不带别的。"))
+        fail("多了参数：%s。%s" % (" ".join(out[texts:]), "一句话放在一对引号里。" if texts else "这个命令后面只能跟耳朵：L 或 R（说的话还可以是 C）。" if sides else "这个命令后面不带别的。"))
     return out, side, given
 
 
@@ -110,19 +111,19 @@ def line_of(args, flags=("--breath",)):
 
 
 def talk_args(args):
-    """(parts, ear): the ear only as the last argument, L or R, so a part is never taken for one."""
+    """(parts, ear): the ear only as the last argument, L, R or C, so a part is never taken for one."""
     for a in args:
         if a.startswith("--"):
             fail("不认识的选项：%s（talk 只能加 --voice ID）" % a)
     out = list(args)
     ear = None
-    if len(out) >= 2 and out[-1].strip().upper() in ("L", "R"):
+    if len(out) >= 2 and out[-1].strip().upper() in ("L", "R", "C"):
         ear = out.pop().strip().upper()
-    if any(a.strip().upper() in ("L", "R") for a in out):
-        fail("耳朵（L 或 R）只能放在最后一个，前面是要说的话")
+    if any(a.strip().upper() in ("L", "R", "C") for a in out):
+        fail("耳朵（L、R 或 C）只能放在最后一个，前面是要说的话")
     out = [a for a in out if a.strip()]
     if not out:
-        fail('用法：talk "一段话" ["下一段" ...] [L|R]')
+        fail('用法：talk "一段话" ["下一段" ...] [L|R|C]')
     if len(out) > 4:
         fail("一次最多 4 段（这次 %d 段）。说完了再留。" % len(out))
     return out, ear
@@ -136,7 +137,7 @@ def step(cmd, rest):
     if cmd == "say":
         line, _, given = line_of(rest, flags=("--insert", "--breath", "--fresh"))
         if not line:
-            fail('用法：say "一句话" [L|R] [--insert] [--fresh] [--breath] [--voice ID]')
+            fail('用法：say "一句话" [L|R|C] [--insert] [--fresh] [--breath] [--voice ID]')
         if "--fresh" in given and "--insert" not in given:
             fail("--fresh 要和 --insert 一起用")
         body = dict({"op": "say"}, **line)
