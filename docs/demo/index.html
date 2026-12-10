@@ -44,10 +44,8 @@
           <radialGradient id="g-L"><stop offset="0" stop-color="var(--L)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--L)" stop-opacity=".3"/><stop offset="1" stop-color="var(--L)" stop-opacity="0"/></radialGradient>
           <radialGradient id="g-R"><stop offset="0" stop-color="var(--R)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--R)" stop-opacity=".3"/><stop offset="1" stop-color="var(--R)" stop-opacity="0"/></radialGradient>
           <radialGradient id="g-both"><stop offset="0" stop-color="var(--both)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--both)" stop-opacity=".3"/><stop offset="1" stop-color="var(--both)" stop-opacity="0"/></radialGradient>
-          <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--head-fill)" stop-opacity=".9"/><stop offset="1" stop-color="var(--head-fill)" stop-opacity="0"/></linearGradient>
           <radialGradient id="g-voice"><stop offset="0" stop-color="var(--voice)" stop-opacity=".7"/><stop offset="1" stop-color="var(--voice)" stop-opacity="0"/></radialGradient>
         </defs>
-        <path class="shoulders" d="M 70 340 C 76 286 128 266 200 266 C 272 266 324 286 330 340 Z" fill="url(#g-body)"/>
         <circle class="glow" id="glow-L" cx="114" cy="200" r="86"/>
         <circle class="glow" id="glow-R" cx="286" cy="200" r="86"/>
         <path class="arc" d="M 76 200 A 124 124 0 0 1 324 200"/>
@@ -86,7 +84,7 @@
       <h2 id="flow-title" data-i18n="flowTitle"></h2>
       <p class="hint" data-i18n="flowHint"></p>
     </div>
-    <div class="flow-sides" aria-hidden="true"><span data-i18n="sideSound"></span><span data-i18n="sideVoice"></span></div>
+    <div class="flow-sides" aria-hidden="true"><span class="L" data-i18n="sideL"></span><span class="R" data-i18n="sideR"></span></div>
     <div class="flow-view" id="flow" tabindex="0" role="group" aria-labelledby="flow-title">
       <div class="track" id="track"></div>
       <div class="nowline" id="nowline"><span class="nowclock" id="nowclock">0:00.0</span></div>

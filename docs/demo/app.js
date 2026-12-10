@@ -18,8 +18,8 @@
       headDesc: '俯视的头部：哪只耳朵有音效，哪边发光；人声是耳边的光点，换边时沿脸前的弧线移过去；吐气时那只耳朵外有几缕气流。',
       earL: '左耳 L', earR: '右耳 R', topView: '俯视',
       flowTitle: '时间线', flowHint: '点一下跳转，拖动或滚轮翻看',
-      sideSound: '音效', sideVoice: '人声',
-      legendL: '左耳', legendR: '右耳', legendBoth: '双耳', legendQueue: '排队的话', legendInsert: '插话', legendBreath: '吐气',
+      sideL: '左耳 L', sideR: '右耳 R',
+      legendL: '左耳', legendR: '右耳', legendBoth: '双耳', legendQueue: '排队的话', legendInsert: '插话', legendBreath: '吐气', legendMove: '人声换边',
       sceneTitle: '编排',
       ruleNote: '“正在执行”按实际出声的时间算，不是 JSON 里的 t。点一条跳到它的 t。',
       fold: '收起', unfold: '展开',
@@ -44,8 +44,8 @@
       headDesc: 'Head seen from above: an ear glows while a sound plays there; the voice is a light by the ear and travels along the arc in front of the face when it changes sides; a breath shows as a few puffs by that ear.',
       earL: 'Left L', earR: 'Right R', topView: 'top view',
       flowTitle: 'Timeline', flowHint: 'Click to jump; drag or scroll to look around',
-      sideSound: 'Sounds', sideVoice: 'Voice',
-      legendL: 'Left', legendR: 'Right', legendBoth: 'Both', legendQueue: 'Queued line', legendInsert: 'Inserted', legendBreath: 'Breath',
+      sideL: 'Left', sideR: 'Right',
+      legendL: 'Left', legendR: 'Right', legendBoth: 'Both', legendQueue: 'Queued line', legendInsert: 'Inserted', legendBreath: 'Breath', legendMove: 'Voice moves across',
       sceneTitle: 'Scene',
       ruleNote: '"Running" uses the time the sound actually started, not t in the JSON. Click one to jump to its t.',
       fold: 'Hide', unfold: 'Show',
@@ -168,10 +168,11 @@
     var legend = $('legend');
     legend.textContent = '';
     [['bar L', T.legendL + ' L'], ['bar R', T.legendR + ' R'], ['bar both', T.legendBoth],
-     ['bub queue', T.legendQueue], ['bub insert', '◇ ' + T.legendInsert], ['puff', T.legendBreath]].forEach(function (item) {
+     ['bub queue', T.legendQueue], ['bub insert', '◇ ' + T.legendInsert], ['puff', T.legendBreath], ['move', T.legendMove]].forEach(function (item) {
       var li = el('li');
       var key = el('span', 'key ' + item[0]);
       if (item[0] === 'puff') key.appendChild(puffIcon());
+      if (item[0] === 'move') key.appendChild(moveIcon());
       li.appendChild(key);
       li.appendChild(el('span', null, item[1]));
       legend.appendChild(li);
@@ -305,6 +306,13 @@
     return row;
   }
 
+  function moveIcon() {
+    var icon = svg('svg', { viewBox: '0 0 22 12', 'aria-hidden': 'true', 'class': 'move-icon' });
+    icon.appendChild(svg('path', { d: 'M2 2 L18 9' }));
+    icon.appendChild(svg('path', { 'class': 'head', d: 'M12.5 9.6 L19.5 9.6 L15.2 4.2' }));
+    return icon;
+  }
+
   function buildFlow() {
     var demo = state.demo, T = state.T, runs = state.runs;
     state.items = [];
@@ -323,11 +331,11 @@
         track.appendChild(label);
       }
     }
-    // Sound beds: a bar per rendered segment, a label per run, marks where things change or stop.
+    // Left of the line is the left ear, right of it the right ear. Bars and brackets sit next to the line, labels and bubbles outside.
     demo.beds.forEach(function (bed) {
       var bar = el('div', 'bar ' + bed.side);
       bar.title = toolName(bed.tool) + ' · ' + sideName(bed.side) + ' · ' + clockFine(bed.start) + '–' + clockFine(bed.end);
-      item(bar, bed.start, bed.end, 'bar');
+      item(bar, bed.start, bed.end, 'bar').side = bed.side;
     });
     // A run ends in a stop when a stop command ran before the next run (or there is no next run).
     function stopped(run, next) {
@@ -350,78 +358,186 @@
       label.title = toolName(run.tool) + ' · ' + sideName(run.side) + ' · ' + clockFine(run.start) + '–' + clockFine(run.end);
       var r = item(label, run.start, run.end, 'label');
       r.y = run.start;
+      r.side = run.side;
       r.sticky = true;
-      var mark = el('div', 'mk ' + (fresh ? 'start' : 'change'));
+      var mark = el('div', 'mk ' + run.side + ' ' + (fresh ? 'start' : 'change'));
       item(mark, run.start, run.end, 'mark').y = run.start;
       if (stopped(run, next)) {
-        var stop = el('div', 'lab stop', '■ ' + T.kStop);
+        var stop = el('div', 'lab stop ' + run.side, '■ ' + T.kStop);
         stop.title = T.kStop + ' · ' + clockFine(run.end);
         var s = item(stop, run.end, run.end + 0.01, 'label');
         s.y = run.end;
-        var stopMark = el('div', 'mk stop');
+        s.side = run.side;
+        s.after = true;
+        var stopMark = el('div', 'mk stop ' + run.side);
         item(stopMark, run.end, run.end + 0.01, 'mark').y = run.end;
       }
     });
-    // Voice: a bracket for how long it sounds, a bubble with the line.
+    // Voice: a bracket for how long it sounds, next to the sound bars, and a bubble with the line on the outside of its ear.
     demo.lines.forEach(function (line) {
-      var bracket = el('div', 'vbr ' + line.mode);
+      var side = line.side === 'moving' ? line.from_side : line.side;
+      var bracket = el('div', 'vbr ' + line.mode + ' ' + side);
       item(bracket, line.start, line.end, 'vbr');
-      var bubble = el('div', 'bubble ' + line.mode + (line.side === 'moving' ? ' moving' : ''));
+      var bubble = el('div', 'bubble ' + line.mode + ' ' + side + (line.side === 'moving' ? ' moving' : ''));
       var meta = el('span', 'b-meta');
-      var side = line.side === 'moving' ? line.from_side + ' → ' + line.to_side : chip(line.side);
-      meta.textContent = (line.mode === 'insert' ? '◇ ' + T.subInsert + ' · ' : '') + side + ' · ' + clockFine(line.start);
+      var where = line.side === 'moving' ? line.from_side + ' → ' + line.to_side + ' · ' : '';
+      meta.textContent = (line.mode === 'insert' ? '◇ ' + T.subInsert + ' · ' : '') + where + clockFine(line.start);
       bubble.appendChild(meta);
       bubble.appendChild(el('span', 'b-text', line.text));
       bubble.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-      bubble.title = line.text + '\n#' + line.event_id + ' · ' + clockFine(line.start) + '–' + clockFine(line.end);
-      item(bubble, line.start, line.end, 'bubble').y = line.start;
+      bubble.title = line.text + '\n#' + line.event_id + ' · ' + sideName(side) + ' · ' + clockFine(line.start) + '–' + clockFine(line.end);
+      var b = item(bubble, line.start, line.end, 'bubble');
+      b.y = line.start;
+      b.side = side;
+      if (line.side === 'moving') {
+        // An arrow from the bubble across the line to the other ear, over the time the voice travels.
+        var arrow = svg('svg', { 'class': 'mv-arrow', 'aria-hidden': 'true' });
+        arrow.appendChild(svg('path', { 'class': 'shaft' }));
+        arrow.appendChild(svg('path', { 'class': 'tip' }));
+        arrow.dataset.t = line.start;
+        track.appendChild(arrow);
+        var a = { node: arrow, start: line.start, end: line.end, kind: 'arrow', phase: '', from: b, to: line.to_side, move: line.move_s || 0 };
+        state.items.push(a);
+      }
     });
     demo.shots.forEach(function (shot) {
-      item(el('div', 'vbr shot'), shot.start, shot.end, 'vbr');
-      var mark = el('div', 'bubble shot');
+      item(el('div', 'vbr shot ' + shot.side), shot.start, shot.end, 'vbr');
+      var mark = el('div', 'bubble shot ' + shot.side);
       mark.appendChild(puffIcon());
       mark.appendChild(el('span', null, toolName(shot.tool) + ' · ' + chip(shot.side)));
       mark.title = toolName(shot.tool) + ' · ' + sideName(shot.side) + ' · ' + clockFine(shot.start) + '–' + clockFine(shot.end);
-      item(mark, shot.start, shot.end, 'bubble').y = shot.start;
+      var r = item(mark, shot.start, shot.end, 'bubble');
+      r.y = shot.start;
+      r.side = shot.side;
     });
     layoutFlow();
   }
 
-  // Place everything for the current view height; stack labels and bubbles so none overlap.
+  // The half of the timeline a label or bubble goes in: both ears on the right.
+  function lane(side) { return side === 'L' ? 'L' : 'R'; }
+
+  var GUTTER = 42;   // px on the left of the timeline for the clock labels
+  var INNER = 24;    // px from the line to the sound labels, outside the sound bars and voice brackets
+  var OUTER = 10;    // px from the edge to the voice bubbles
+
+  // Place everything for the current view size; stack labels and bubbles so none overlap.
   function layoutFlow() {
-    var demo = state.demo, height = view.clientHeight || 400;
+    var demo = state.demo, height = view.clientHeight || 400, width = view.clientWidth || 300;
     state.pps = clamp(height / WINDOW_S, 8, 40);
     state.nowY = Math.round(height * NOW_AT);
-    var pps = state.pps;
+    var pps = state.pps, ax = Math.round(GUTTER + (width - GUTTER) / 2);
+    state.ax = ax;
+    view.parentNode.style.setProperty('--axis', ax + 'px');
+    view.parentNode.style.setProperty('--gutter', GUTTER + 'px');
     $('nowline').style.top = state.nowY + 'px';
     track.style.height = (demo.duration * pps) + 'px';
     state.axis.style.height = (demo.duration * pps) + 'px';
     track.querySelectorAll('[data-at]').forEach(function (node) { node.style.top = (node.dataset.at * pps) + 'px'; });
-    var stacks = { label: -Infinity, bubble: -Infinity };
-    state.items.slice().sort(function (a, b) { return (a.y != null ? a.y : a.start) - (b.y != null ? b.y : b.start); })
-      .forEach(function (row) {
-        var top = row.start * pps;
-        if (row.kind === 'bar' || row.kind === 'vbr') {
-          row.node.style.top = top + 'px';
-          row.node.style.height = Math.max(2, (row.end - row.start) * pps) + 'px';
-        } else if (row.kind === 'mark') {
-          row.node.style.top = (row.y * pps) + 'px';
-        } else {
-          var lane = row.kind === 'label' ? 'label' : 'bubble';
-          var y = Math.max(row.y * pps - (lane === 'label' ? 7 : 6), stacks[lane] + 6);
-          row.node.style.top = y + 'px';
-          row.top = y;
-          row.height = row.node.offsetHeight;
-          stacks[lane] = y + row.height;
+    var half = { L: ax - INNER - GUTTER - OUTER, R: width - OUTER - ax - INNER };
+    var labelMax = Math.round(Math.min(118, Math.min(half.L, half.R) * 0.55));
+    var byY = function (a, b) { return (a.y != null ? a.y : a.start) - (b.y != null ? b.y : b.start); };
+    var labels = [], bubbles = [];
+    state.items.forEach(function (row) {
+      var top = row.start * pps;
+      if (row.kind === 'bar' || row.kind === 'vbr') {
+        row.node.style.top = top + 'px';
+        row.node.style.height = Math.max(2, (row.end - row.start) * pps) + 'px';
+      } else if (row.kind === 'mark') {
+        row.node.style.top = (row.y * pps) + 'px';
+      } else if (row.kind === 'label') labels.push(row);
+      else if (row.kind === 'bubble') bubbles.push(row);
+    });
+    // Sound labels: outside the bars and brackets on their side; a both-ears label goes on the right.
+    var low = { L: -Infinity, R: -Infinity };
+    labels.sort(byY).forEach(function (row) {
+      var s = row.node.style, side = lane(row.side);
+      s.left = s.right = '';
+      s.maxWidth = labelMax + 'px';
+      if (side === 'L') s.right = (width - ax + INNER) + 'px';
+      else s.left = (ax + INNER) + 'px';
+      row.width = row.node.offsetWidth;
+      row.height = row.node.offsetHeight;
+      var y = Math.max(row.y * pps - 7, low[side] + 6);
+      s.top = y + 'px';
+      row.top = y;
+      low[side] = y + row.height;
+    });
+    // A pinned run label stops above the next label on its side.
+    labels.forEach(function (row, i) {
+      var below = Infinity;
+      for (var j = i + 1; j < labels.length; j++) {
+        if (lane(labels[j].side) === lane(row.side)) { below = labels[j].top; break; }
+      }
+      row.limit = row.sticky ? Math.max(0, Math.min(row.end * pps, below) - row.height - 6 - row.top) : 0;
+      row.shift = null;
+    });
+    // Room a bubble must leave next to the line: labels on its side at the height it covers.
+    function reserved(side, top, bottom) {
+      var room = 0;
+      labels.forEach(function (l) {
+        if (lane(l.side) !== side) return;
+        if (l.top < bottom + 4 && l.top + l.height > top - 4) {
+          room = Math.max(room, l.width);
         }
       });
-    // A pinned run label stops above the next label on its side.
-    var labels = state.items.filter(function (row) { return row.kind === 'label'; })
-      .sort(function (a, b) { return a.top - b.top; });
-    labels.forEach(function (row, i) {
-      var below = labels[i + 1] ? labels[i + 1].top : Infinity;
-      row.limit = Math.min(row.end * pps, below) - row.height - 6 - row.top;
-      row.shift = null;
+      return room ? room + 8 : 0;
+    }
+    var lowB = { L: -Infinity, R: -Infinity };
+    bubbles.sort(byY).forEach(function (row) {
+      var s = row.node.style, side = row.side === 'R' ? 'R' : 'L';
+      s.left = s.right = '';
+      if (side === 'L') s.left = (GUTTER + OUTER) + 'px'; else s.right = OUTER + 'px';
+      row.node.classList.remove('open', 'cut');
+      var y = Math.max(row.y * pps - 6, lowB[side] + 6), room = 0, h;
+      for (var pass = 0; pass < 3; pass++) {
+        s.maxWidth = Math.max(64, half[side] - room) + 'px';
+        h = row.node.offsetHeight;
+        var next = reserved(side, y, y + h);
+        if (next === room) break;
+        room = Math.max(room, next);
+      }
+      s.top = y + 'px';
+      row.node.dataset.fit = s.maxWidth;
+      row.node.dataset.full = half[side] + 'px';
+      row.top = y;
+      row.height = h;
+      lowB[side] = y + h;
+      var text = row.node.querySelector('.b-text');
+      row.node.classList.toggle('cut', !!text && text.scrollHeight > text.clientHeight + 1);
+      row.width = row.node.offsetWidth;
+    });
+    // A pinned label steps aside (up and out of view) for a bubble below it that reaches into its place.
+    labels.forEach(function (l) {
+      l.blockers = [];
+      if (!l.sticky) return;
+      var lx0 = l.node.offsetLeft, lx1 = lx0 + l.width;
+      bubbles.forEach(function (b) {
+        if (lane(b.side) !== lane(l.side)) return;
+        var bx0 = b.node.offsetLeft, bx1 = bx0 + b.width;
+        if (bx1 + 4 > lx0 && lx1 + 4 > bx0 && b.top >= l.top + l.height) l.blockers.push(b);
+      });
+    });
+    // The arrow of a line that changes sides: from its bubble across the line, landing on the other ear's side.
+    state.items.forEach(function (row) {
+      if (row.kind !== 'arrow') return;
+      var b = row.from, rightward = row.to === 'R';
+      var bw = b.node.offsetWidth;
+      var x0 = rightward ? GUTTER + OUTER + bw + 3 : width - OUTER - bw - 3;
+      var y0 = b.top + Math.min(b.height - 4, 16);
+      var x1 = rightward ? width - OUTER - 6 : GUTTER + OUTER + 6;
+      var y1 = Math.max(y0 + 14, (row.start + row.move) * pps);
+      var left = Math.min(x0, x1) - 8, top = y0 - 8;
+      var w = Math.abs(x1 - x0) + 16, hh = y1 - y0 + 16;
+      var n = row.node;
+      n.setAttribute('width', w); n.setAttribute('height', hh);
+      n.setAttribute('viewBox', '0 0 ' + w + ' ' + hh);
+      n.style.left = left + 'px'; n.style.top = top + 'px';
+      var ax0 = x0 - left, ay0 = 8, ax1 = x1 - left, ay1 = hh - 8;
+      n.firstChild.setAttribute('d', 'M' + ax0 + ' ' + ay0 + ' L' + ax1 + ' ' + ay1);
+      var ang = Math.atan2(ay1 - ay0, ax1 - ax0), k = 8;
+      var p = function (da) { return (ax1 - k * Math.cos(ang + da)).toFixed(1) + ' ' + (ay1 - k * Math.sin(ang + da)).toFixed(1); };
+      n.lastChild.setAttribute('d', 'M' + p(0.45) + ' L' + ax1 + ' ' + ay1 + ' L' + p(-0.45));
+      row.seg = [x0, y0, x1, y1];
     });
   }
 
@@ -440,6 +556,11 @@
       if (row.sticky) {
         // The label of a sound that is still playing stays at the top until the sound ends.
         var shift = Math.max(0, Math.min(pinAt - row.top, row.limit));
+        row.blockers.forEach(function (b) {
+          var y = row.top + shift;
+          if (y + row.height + 6 > b.top && y < b.top + b.height + 6) shift = b.top - row.height - 6 - row.top;
+        });
+        shift = Math.max(0, shift);
         if (shift !== row.shift) {
           row.node.style.transform = shift ? 'translateY(' + shift.toFixed(1) + 'px)' : '';
           row.node.classList.toggle('pinned', shift > 0);
@@ -726,6 +847,14 @@
         ? parseFloat(target.dataset.t) : timeAtY(e.clientY);
       b.dy = 0;
       view.classList.remove('browsing');
+      // A shortened bubble opens to its full line (and closes on the next tap).
+      var bubble = e.target.closest && e.target.closest('.bubble');
+      var setOpen = function (node, open) {
+        node.classList.toggle('open', open);
+        node.style.maxWidth = open ? node.dataset.full : node.dataset.fit;
+      };
+      track.querySelectorAll('.bubble.open').forEach(function (node) { if (node !== bubble) setOpen(node, false); });
+      if (bubble && (bubble.classList.contains('cut') || bubble.classList.contains('open'))) setOpen(bubble, !bubble.classList.contains('open'));
       seek(t);
     } else endBrowse(250);
   });
