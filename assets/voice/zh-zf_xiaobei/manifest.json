@@ -1,0 +1,93 @@
+{
+  "generator": {
+    "kokoro": "0.9.4",
+    "misaki": "0.9.4",
+    "torch": "2.15.0",
+    "python": "3.12.4"
+  },
+  "model": {
+    "repo_id": "hexgrad/Kokoro-82M",
+    "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+    "version": "v1.0",
+    "weights": "kokoro-v1_0.pth",
+    "license": "Apache-2.0"
+  },
+  "params": {
+    "speed": 0.9,
+    "sample_rate": 24000,
+    "format": "WAV PCM 16-bit mono",
+    "post_processing": "none",
+    "device": "cpu",
+    "torch_threads": 4,
+    "japanese_dictionary": "unidic-lite (instead of full unidic)",
+    "zh_inline_phonemes": "Kokoro v1.0 Chinese G2P passes non-Han text through unchanged, so a Chinese `input` may carry IPA inline for words misaki reads wrong (neutral tones, erhua); `text` is the script."
+  },
+  "files": [
+    {
+      "file": "01.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "来，别动弹啊，我这就开整了。",
+      "input": "来，别 tʊ↘ŋtʰan 啊，我这就开整了。",
+      "phonemes": "lai↗, pje↗ tʊ↘ŋtʰan a, wo↓ ꭧɤ↘ ʨjou↘ kʰai→ꭧə↓ŋ lɤ.",
+      "duration_s": 4.075,
+      "sample_rate": 24000,
+      "sha256": "9b73a18c6aa2f8d4fd14a9936eebe30d778a90fe706e0032324c05bdb3e749f0"
+    },
+    {
+      "file": "02.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "先整左边，轻点的。",
+      "input": "先整左边，轻点的。",
+      "phonemes": "ɕjɛ→nꭧə↓ŋ ʦwo↓pjɛ→n, ʨʰi→ŋtjɛ↓n tɤ.",
+      "duration_s": 3.45,
+      "sample_rate": 24000,
+      "sha256": "5951c1455f67696acb66d5291653cf76075cb0853bd45facd5488aab442a6391"
+    },
+    {
+      "file": "03.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "刺挠不？刺挠你就吱一声。",
+      "input": "ʦʰɨ↘nau 不？ʦʰɨ↘nau 你就吱一声。",
+      "phonemes": "ʦʰɨ↘nau pu↘? ʦʰɨ↘nau ni↓ ʨjou↘ ꭧɨ→ i→ʂə→ŋ.",
+      "duration_s": 3.9,
+      "sample_rate": 24000,
+      "sha256": "c9747ffe01c5a7ddf3025a0e1387661fb04627030d29e09f954a3652376c4526"
+    },
+    {
+      "file": "04.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "左边整完了，换右边啊。",
+      "input": "左边整完了，换右边啊。",
+      "phonemes": "ʦwo↓pjɛ→n ꭧə↓ŋwa↗n lɤ, xwa↘n jou↘pjɛ→n a.",
+      "duration_s": 3.85,
+      "sample_rate": 24000,
+      "sha256": "c2a91714e51d5d474876e9081fca726d710444fd0e591ac5f34dc967544be60e"
+    },
+    {
+      "file": "05.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "最后再给你吹吹。",
+      "input": "最后再给你吹吹。",
+      "phonemes": "ʦwei↘xou↘ ʦai↘ kei↓ ni↓ ꭧʰwei→ ꭧʰwei→.",
+      "duration_s": 3.425,
+      "sample_rate": 24000,
+      "sha256": "0ab5cc31783921b1530b9ed274f6fd3d046ef54f010cd9a84db6eb568bc66008"
+    },
+    {
+      "file": "06.wav",
+      "language": "zh",
+      "voice": "zf_xiaobei",
+      "text": "行了，整利索了，赶紧睡吧。",
+      "input": "行了，整 li↘swo 了，赶紧睡吧。",
+      "phonemes": "ɕi↗ŋ lɤ, ꭧə↓ŋ li↘swo lɤ, ka↓nʨi↓n ʂwei↘ pa.",
+      "duration_s": 3.95,
+      "sample_rate": 24000,
+      "sha256": "692595141b676ec8fa744ef4b7c9dfe328462de898a478ab3f988398cafe03b1"
+    }
+  ]
+}

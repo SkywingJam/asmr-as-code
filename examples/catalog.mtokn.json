@@ -1,0 +1,281 @@
+{
+  "shots": "shots.mtokn.json",
+  "tools": {
+    "swab": {
+      "zh": "棉签",
+      "calm": 1,
+      "feel": "瞬态尖"
+    },
+    "spatula_swab": {
+      "zh": "扁头棉签",
+      "calm": 2,
+      "feel": ""
+    },
+    "brush": {
+      "zh": "小毛刷",
+      "calm": 3,
+      "feel": "作者说为了音压混了一点棉签；瞬态尖"
+    },
+    "metal_pick": {
+      "zh": "金属耳挖",
+      "calm": 4,
+      "feel": "单耳录音，另一耳数字静音（硬声像）"
+    },
+    "bonten": {
+      "zh": "梵天",
+      "calm": 5,
+      "feel": "单耳录音，另一耳数字静音（硬声像）；和前面耳挖段的分界是推测：吹气前那段平滑低沉的声音"
+    },
+    "blow": {
+      "zh": "吹气",
+      "calm": 6,
+      "feel": "单耳录音，另一耳数字静音（硬声像）"
+    },
+    "finger_massage": {
+      "zh": "手指按摩",
+      "calm": 7,
+      "feel": "连续揉搓，没有真正的停顿"
+    },
+    "swab_poke": {
+      "zh": "棉签束戳耳洞",
+      "calm": 8,
+      "feel": "双耳录音，左右独立麦；严格左右交替，约 2 秒换一边，另一耳低约 60 dB"
+    },
+    "binaural_pick": {
+      "zh": "双耳耳挖",
+      "calm": 9,
+      "feel": "双耳录音，左右来回；整组里最响，低频闷响约每分钟 15 次；录音里有喘息声，左右都有"
+    },
+    "razor": {
+      "zh": "剃刀",
+      "calm": 10,
+      "feel": "耳朵和后颈的剃刀声，大多两耳同时；尖峰多"
+    }
+  },
+  "sources": [
+    {
+      "id": "mtokn-swab-R",
+      "file": "../assets/mtokn/mtokn-swab-R.opus",
+      "status": "approved",
+      "bed_db": -4,
+      "spans": [
+        {
+          "tool": "swab",
+          "side": "R",
+          "start": 0,
+          "end": 22.7
+        }
+      ]
+    },
+    {
+      "id": "mtokn-swab-L",
+      "file": "../assets/mtokn/mtokn-swab-L.opus",
+      "status": "approved",
+      "bed_db": -4,
+      "spans": [
+        {
+          "tool": "swab",
+          "side": "L",
+          "start": 0,
+          "end": 23.4
+        }
+      ]
+    },
+    {
+      "id": "mtokn-spatula-swab-R",
+      "file": "../assets/mtokn/mtokn-spatula-swab-R.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "spatula_swab",
+          "side": "R",
+          "start": 0,
+          "end": 26.8
+        }
+      ]
+    },
+    {
+      "id": "mtokn-spatula-swab-L",
+      "file": "../assets/mtokn/mtokn-spatula-swab-L.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "spatula_swab",
+          "side": "L",
+          "start": 0,
+          "end": 25.15
+        }
+      ]
+    },
+    {
+      "id": "mtokn-brush-R",
+      "file": "../assets/mtokn/mtokn-brush-R.opus",
+      "status": "approved",
+      "bed_db": -6,
+      "spans": [
+        {
+          "tool": "brush",
+          "side": "R",
+          "start": 0,
+          "end": 23.05
+        }
+      ]
+    },
+    {
+      "id": "mtokn-brush-L",
+      "file": "../assets/mtokn/mtokn-brush-L.opus",
+      "status": "approved",
+      "bed_db": -6,
+      "spans": [
+        {
+          "tool": "brush",
+          "side": "L",
+          "start": 0,
+          "end": 22.65
+        }
+      ]
+    },
+    {
+      "id": "mtokn-metal-pick-R",
+      "file": "../assets/mtokn/mtokn-metal-pick-R.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "metal_pick",
+          "side": "R",
+          "start": 0,
+          "end": 26.1
+        }
+      ]
+    },
+    {
+      "id": "mtokn-bonten-R",
+      "file": "../assets/mtokn/mtokn-bonten-R.opus",
+      "status": "approved",
+      "bed_db": -2,
+      "spans": [
+        {
+          "tool": "bonten",
+          "side": "R",
+          "start": 0,
+          "end": 27.85
+        }
+      ]
+    },
+    {
+      "id": "mtokn-blow-R",
+      "file": "../assets/mtokn/mtokn-blow-R.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "blow",
+          "side": "R",
+          "start": 0,
+          "end": 15.4
+        }
+      ]
+    },
+    {
+      "id": "mtokn-metal-pick-L",
+      "file": "../assets/mtokn/mtokn-metal-pick-L.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "metal_pick",
+          "side": "L",
+          "start": 0,
+          "end": 27.6
+        }
+      ]
+    },
+    {
+      "id": "mtokn-bonten-L",
+      "file": "../assets/mtokn/mtokn-bonten-L.opus",
+      "status": "approved",
+      "bed_db": -2,
+      "spans": [
+        {
+          "tool": "bonten",
+          "side": "L",
+          "start": 0,
+          "end": 22.35
+        }
+      ]
+    },
+    {
+      "id": "mtokn-blow-L",
+      "file": "../assets/mtokn/mtokn-blow-L.opus",
+      "status": "approved",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "blow",
+          "side": "L",
+          "start": 0,
+          "end": 2.7
+        }
+      ]
+    },
+    {
+      "id": "mtokn-finger-massage-both",
+      "file": "../assets/mtokn/mtokn-finger-massage-both.opus",
+      "status": "approved",
+      "bed_db": -3,
+      "spans": [
+        {
+          "tool": "finger_massage",
+          "side": "both",
+          "start": 0,
+          "end": 26.4
+        }
+      ]
+    },
+    {
+      "id": "mtokn-swab-poke-both",
+      "file": "../assets/mtokn/mtokn-swab-poke-both.opus",
+      "status": "approved",
+      "bed_db": -2,
+      "spans": [
+        {
+          "tool": "swab_poke",
+          "side": "both",
+          "start": 0,
+          "end": 27.35
+        }
+      ]
+    },
+    {
+      "id": "mtokn-binaural-pick-both",
+      "file": "../assets/mtokn/mtokn-binaural-pick-both.opus",
+      "status": "duo_only",
+      "bed_db": 0,
+      "spans": [
+        {
+          "tool": "binaural_pick",
+          "side": "both",
+          "start": 0,
+          "end": 23.15
+        }
+      ]
+    },
+    {
+      "id": "mtokn-razor-both",
+      "file": "../assets/mtokn/mtokn-razor-both.opus",
+      "status": "approved",
+      "bed_db": -4,
+      "spans": [
+        {
+          "tool": "razor",
+          "side": "both",
+          "start": 0,
+          "end": 26.95
+        }
+      ]
+    }
+  ]
+}

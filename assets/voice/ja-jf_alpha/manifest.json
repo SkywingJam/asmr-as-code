@@ -1,0 +1,37 @@
+{
+  "generator": {
+    "kokoro": "0.9.4",
+    "misaki": "0.9.4",
+    "torch": "2.15.0",
+    "python": "3.12.4"
+  },
+  "model": {
+    "repo_id": "hexgrad/Kokoro-82M",
+    "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+    "version": "v1.0",
+    "weights": "kokoro-v1_0.pth",
+    "license": "Apache-2.0"
+  },
+  "params": {
+    "speed": 0.9,
+    "sample_rate": 24000,
+    "format": "WAV PCM 16-bit mono",
+    "post_processing": "none",
+    "device": "cpu",
+    "torch_threads": 4,
+    "japanese_dictionary": "unidic-lite (instead of full unidic)"
+  },
+  "files": [
+    {
+      "file": "01.wav",
+      "language": "ja",
+      "voice": "jf_alpha",
+      "text": "お疲れさま、ゆっくり休んでね。",
+      "input": "お疲れさま、ゆっくり休んでね。",
+      "phonemes": "oʦɨkaɾesama, jɯʔkɯɾʲi jasɨɴ de ne.",
+      "duration_s": 3.1,
+      "sample_rate": 24000,
+      "sha256": "8f6aaad08312838e1ed29ada6a5c6976f1509293630d0739fe12b31c4d03da4e"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+# asmr-as-code
+
+[中文](README.md)
+
+**ASMR as code**: orchestrate ASMR in JSON, mix it live, stream it over HLS, and steer it in real time over HTTP, by hand or by an AI.
+
+Sound segments, tool changes, side changes, voice lines, interjections and a single breath all go into one script that renders offline or streams live. The voice sits at your ear: it is convolved with near-field HRIRs of a KU100 dummy head; single-ear material has a cap on the far ear, so it stays on its side; and the whole mix can run through a PEQ to compensate your headphones.
+
+Who it is for:
+- developers of interactive ASMR or AI-driven streams: an AI reads `/state` and sends `POST /cmd` to change tools, switch sides or slip in a line while it chats;
+- people working on binaural and spatial audio: the engine, HRIRs and PEQ are plain Python;
+- ASMR makers: lay out a session in one JSON file and render the finished audio offline.
+
+## Demo
+
+Listen with headphones: [Chinese demo](docs/media/demo.zh.m4a) (Kokoro's `zf_xiaobei`, with a strong northeastern Chinese accent) and [English demo](docs/media/demo.en.m4a), 90 seconds each.
+
+They come from two scenes in `examples/`, using the assets in this repo (sound clips from MTO KN and voice lines made with Kokoro-82M). To render one yourself:
+
+```sh
+python -m asmr_as_code.simulate examples/scene.en.json examples/out/demo.en.wav --timeline examples/out/timeline.en.json
+```
+
+What happens in it:
+
+| Time | Action |
+|---|---|
+| 0:00 | Opening line; cotton swab on the left ear |
+| 0:18 | An **inserted** line: spoken as soon as it is ready, the swab keeps going |
+| 0:34 | A **queued** switch to the right ear and a small brush, with a line once it has switched |
+| 0:54 | Stop, a line, then one breath at the right ear |
+| 1:05 | Ear massage on both ears, then the close |
+
+`--timeline` also writes when each action, line and insert starts and ends and on which ear ([docs/timeline-format.md](docs/timeline-format.md), in Chinese), ready for a visualisation.
+
+## Quick start
+
+You need Python 3.9+, numpy, scipy and the ffmpeg program.
+
+```sh
+git clone https://github.com/SkywingJam/asmr-as-code.git
+cd asmr-as-code
+python -m pip install -e .            # or just numpy and scipy
+python -m unittest discover           # tests use synthetic sounds only, no audio device
+```
+
+**Render a scene offline:**
+
+```sh
+python -m asmr_as_code.simulate examples/scene.en.json examples/out/demo.en.wav
+```
+
+**Stream live:** start the server, send commands, and open the returned link in a browser.
+
+```sh
+python -m asmr_as_code.server --catalog examples/catalog.mtokn.json --port 8000
+
+curl -X POST localhost:8000/cmd -d '{"op":"open","tool":"swab","side":"L","say":{"clip":"../assets/voice/en-af_nicole/01.wav"}}'
+curl -X POST localhost:8000/cmd -d '{"op":"say","mode":"insert","clip":"../assets/voice/en-af_nicole/03.wav"}'
+curl -X POST localhost:8000/cmd -d '{"op":"side","side":"R"}'
+curl -X POST localhost:8000/cmd -d '{"op":"end"}'
+```
+
+The server listens on `127.0.0.1` by default. `POST /cmd` has no authentication; it is meant for a trusted local caller.
+
+## Concepts
+
+- **Catalog** ([docs/catalog-format.md](docs/catalog-format.md)): which segments each tool has, on which ear, and how their loudness lines up. When a segment is about to end, the engine moves on to another one of the same tool on the same side. One-off sounds, such as a breath, are listed separately.
+- **Scenes and commands** ([docs/scenes-and-api.md](docs/scenes-and-api.md)): offline, a list of timed events; live, the same commands over HTTP: `open`, `bed`, `side`, `say`, `stop`, `resume`, `seq`, `end` and more.
+- **Queue or insert**: `say` waits by default until the actions before it are done; `mode: "insert"` speaks as soon as the line is ready, without disturbing what is queued. A tool or side change waits for the current stroke to finish, fades out, optionally says a line, and starts the new segment at the start of a stroke.
+- **Where the voice is**: voice lines are convolved with KU100 near-field HRIRs, so they sound right at your ear. The bed ducks while a line is spoken, and the line lands in the quietest moment ahead. `then` can follow a line with a breath.
+- **Two voices**: a session can have a second voice, one on each ear, taking turns.
+- **Swappable TTS**: the interface is `tts(text, voice) -> wav_path`. Included: a silent fake (for tests), Fish Audio (key read only from the `FISH_API_KEY` environment variable) and Kokoro (optional). Or use pre-made audio for every line (`clip`).
+- **Streaming**: the mix runs 0.5 s ahead of the wall clock in 0.1 s blocks; ffmpeg encodes it to AAC in 1 s HLS segments, played by the browser's native `<audio>`. `/state` shows what is going on, `/events` gives the event log.
+
+Settings: [docs/configuration.md](docs/configuration.md). The docs are in Chinese for now.
+
+## Why a PEQ
+
+Binaural rendering relies on fine high-frequency detail for direction and distance, and a headphone's own response adds its own peaks and dips right there. Engel et al. (2019) compared individual headphone compensation, generic compensation and none: generic compensation reduced coloration, raised overall quality and improved distance perception compared with none, and for non-individual renderings (like this project's KU100 renders) it gave benefits similar to individual compensation.
+
+So the engine can run the whole mix through a PEQ (a subset of the Equalizer APO format, [docs/peq-format.md](docs/peq-format.md)); a published measurement profile for your headphones will do. `examples/peq.txt` only shows the format and is not tuned for any headphone.
+
+- I. Engel, D. L. Alon, P. W. Robinson, R. Mehra, "The effect of generic headphone compensation on binaural renderings," AES International Conference on Immersive and Interactive Audio, York, 2019.
+
+## Tools for preparing sounds
+
+`tools/` has scripts for working with this kind of material: which ear is playing (`sides`), grouping one-off sounds (`shot_groups`), finding breaths (`breathscan`), checking whether a voice is whispered (`voicecheck`), measuring energy in the bands a PEQ cuts (`harsh`), synthesising keyboard and drawer sounds (`kbd_synth`, `thud_synth`), and stream load measurement (`stream_load`). See [docs/tools.md](docs/tools.md).
+
+## Assets and licence
+
+The code is under the [MIT License](LICENSE). **The MIT License does not cover the asset files**; see [ASSETS.md](ASSETS.md) for the source and licence of each:
+
+- `assets/mtokn/`: sound clips from the YouTube channel [MTO KN](https://www.youtube.com/@jojokeiosu). The channel description says: "音声の使用につきましては基本的にフリーですのでご自由に使っていただいてかまいません。" ("The sounds are basically free to use; feel free to use them.") Use them as the creator describes; for commercial use or to redistribute the clips on their own, please contact the creator first.
+- `assets/voice/`: voice lines made with Kokoro-82M (Apache-2.0).
+- `asmr_as_code/assets/ir/`: KU100 near-field HRIRs from TH Köln and HUTUBS pinna data, CC BY 4.0.
+
+## Status
+
+Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 35 automated tests (one needs the real assets and is skipped without them).
+
+Not yet verified: real Fish requests, live Kokoro synthesis, audio on Python 3.9, long runs.
+
+Maybe later: a demo page (mixing desk + timeline), Kokoro in the browser, and the headphone compensation filters that ship with the KU100 dataset as an option.

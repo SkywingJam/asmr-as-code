@@ -1,0 +1,24 @@
+{
+  "description": "Near-field stereo impulse responses and a frontal arc response table at 48 kHz",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "ku100": {
+    "authors": "Arend, Neidhardt, Pörschmann",
+    "title": "Spherical Near-Field HRIR Compilation of the Neumann KU100",
+    "url": "https://zenodo.org/records/4297951"
+  },
+  "pinna": {
+    "authors": "Brinkmann et al.",
+    "dataset": "HUTUBS",
+    "doi": "10.14279/depositonce-8487",
+    "selection": "D, pp46 in the rendering tool's pinna table"
+  },
+  "renderer": "https://github.com/nasuiyile/auto-asmr, GPL-3.0; rendered output data only",
+  "fixed_parameters": "--mode static --az 90 (R) / 270 (L) --dist 0.105 --updown 0 --sway 0 --sway-follow 0 --micro 0 --puff 0 --warmth 0 --ear-warmth 0 --breath 0 --max-gr 0",
+  "fixed_format": "float32 (taps, 2), peak normalized to 1; D variants add --pinna D",
+  "arc_format": "NPZ keys u (degrees), dist (metres), ir (position, taps, channel); u=-90 left, 0 front, 90 right, every 2 degrees",
+  "arc_distance_m": "0.105 + 0.095*sin((1-abs(u)/90)*pi/2)",
+  "arc_alignment": "Responses start 20 samples before the impulse to retain pinna pre-ringing",
+  "sample_rate": 48000,
+  "renderer_revision": "fec7ba9b70ca71a133b1695b656fe1d083190883"
+}

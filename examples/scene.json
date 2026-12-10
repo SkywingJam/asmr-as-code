@@ -1,0 +1,12 @@
+{
+  "catalog": "catalog.json",
+  "duration": 30,
+  "seed": 7,
+  "events": [
+    {"t": 0, "cmd": {"op": "bed", "tool": "keyboard", "side": "L"}},
+    {"t": 5, "cmd": {"op": "say", "text": "A silent test line.", "mode": "insert", "then": {"shot": "breath"}}},
+    {"t": 10, "cmd": {"op": "side", "side": "R", "say": {"text": "Switching ears."}}},
+    {"t": 18, "cmd": {"op": "bed", "tool": "taps", "side": "R"}},
+    {"t": 25, "cmd": {"op": "stop", "now": true}}
+  ]
+}

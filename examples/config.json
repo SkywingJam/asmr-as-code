@@ -1,0 +1,10 @@
+{
+  "server": {
+    "catalog": "catalog.json",
+    "state_dir": "out/state",
+    "port": 8000,
+    "tts": "fake",
+    "voices": {"main": {}, "partner": {}}
+  },
+  "engine": {"peq": null}
+}

@@ -1,0 +1,92 @@
+{
+  "generator": {
+    "kokoro": "0.9.4",
+    "misaki": "0.9.4",
+    "torch": "2.15.0",
+    "python": "3.12.4"
+  },
+  "model": {
+    "repo_id": "hexgrad/Kokoro-82M",
+    "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+    "version": "v1.0",
+    "weights": "kokoro-v1_0.pth",
+    "license": "Apache-2.0"
+  },
+  "params": {
+    "speed": 0.9,
+    "sample_rate": 24000,
+    "format": "WAV PCM 16-bit mono",
+    "post_processing": "none",
+    "device": "cpu",
+    "torch_threads": 4,
+    "japanese_dictionary": "unidic-lite (instead of full unidic)"
+  },
+  "files": [
+    {
+      "file": "01.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "Shh, stay still. I'm about to start.",
+      "input": "[Shh](/ʃː/), stay still. I'm about to start.",
+      "phonemes": "ʃː, stˈA stˈɪl. ˌIm əbˈWt tə stˈɑɹt.",
+      "duration_s": 4.275,
+      "sample_rate": 24000,
+      "sha256": "46f9a1c14ad944adf2a12ab0baf472416155b113549369c1a5b7edc7e7c30765"
+    },
+    {
+      "file": "02.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "Let's begin on the left, nice and gentle.",
+      "input": "Let's begin on the left, nice and gentle.",
+      "phonemes": "lˈɛts bəɡˈɪn ˌɔn ðə lˈɛft, nˈIs ænd ʤˈɛntəl.",
+      "duration_s": 4.95,
+      "sample_rate": 24000,
+      "sha256": "771b1c004c15a32c0c981eefff929af0c5735119fba726e9e90d05fa5d62dcae"
+    },
+    {
+      "file": "03.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "Tell me if it tickles.",
+      "input": "Tell me if it tickles.",
+      "phonemes": "tˈɛl mˌi ɪf ɪt tˈɪkᵊlz.",
+      "duration_s": 2.525,
+      "sample_rate": 24000,
+      "sha256": "20601a46c7d8f138e48fd699aae84f1e8a0a232eafa85c973cb004ebb1bed747"
+    },
+    {
+      "file": "04.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "Switching to the right now.",
+      "input": "Switching to the right now.",
+      "phonemes": "swˈɪʧɪŋ tə ðə ɹˈIt nˈW.",
+      "duration_s": 2.7,
+      "sample_rate": 24000,
+      "sha256": "75555cff78e06290d934778d97b731e8a5961c9cf7d872a4901b1a3e85d33b73"
+    },
+    {
+      "file": "05.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "One last little breath.",
+      "input": "One last little breath.",
+      "phonemes": "wˈʌn lˈæst lˈɪTᵊl bɹˈɛθ.",
+      "duration_s": 2.8,
+      "sample_rate": 24000,
+      "sha256": "20e28eb60367bc03a653edbb72a5e268165e185145bf2c692953dcbb5a76e6cc"
+    },
+    {
+      "file": "06.wav",
+      "language": "en",
+      "voice": "af_nicole",
+      "text": "All done. Good night.",
+      "input": "All done. Good night.",
+      "phonemes": "ˈɔl dˈʌn. ɡˈʊd nˈIt.",
+      "duration_s": 2.6,
+      "sample_rate": 24000,
+      "sha256": "93b6af2856ac91ea5320b932ce2ce67d9cc9be440ff020b281aeabe4d0f37bec"
+    }
+  ]
+}

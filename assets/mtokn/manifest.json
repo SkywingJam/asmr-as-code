@@ -1,0 +1,356 @@
+{
+ "channel": "MTO KN",
+ "channel_url": "https://www.youtube.com/@jojokeiosu",
+ "checked": "2026-12-10",
+ "format": "Opus 48 kHz stereo 160 kbps, cut from the original audio without processing",
+ "ear_values": "L / R = one-ear source; both = both ears in the clip",
+ "clips": [
+  {
+   "file": "mtokn-swab-R.opus",
+   "tool": "swab",
+   "ear": "R",
+   "video_id": "1X7n6YVW08c",
+   "video_title": "【イヤホン推奨】耳かき音(綿棒1.1)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=1X7n6YVW08c",
+   "start_s": 0.15,
+   "end_s": 22.85,
+   "duration_s": 22.7,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    318
+   ],
+   "catalog_bed_db": -4,
+   "sound_note": "瞬态尖"
+  },
+  {
+   "file": "mtokn-swab-L.opus",
+   "tool": "swab",
+   "ear": "L",
+   "video_id": "1X7n6YVW08c",
+   "video_title": "【イヤホン推奨】耳かき音(綿棒1.1)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=1X7n6YVW08c",
+   "start_s": 318.25,
+   "end_s": 341.65,
+   "duration_s": 23.4,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    318,
+    642
+   ],
+   "catalog_bed_db": -4,
+   "sound_note": "瞬态尖"
+  },
+  {
+   "file": "mtokn-spatula-swab-R.opus",
+   "tool": "spatula_swab",
+   "ear": "R",
+   "video_id": "UyoL-FDzcLE",
+   "video_title": "【イヤホン推奨】(綿棒)耳かき音(ヘラ型)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=UyoL-FDzcLE",
+   "start_s": 0.35,
+   "end_s": 27.15,
+   "duration_s": 26.8,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    421
+   ]
+  },
+  {
+   "file": "mtokn-spatula-swab-L.opus",
+   "tool": "spatula_swab",
+   "ear": "L",
+   "video_id": "UyoL-FDzcLE",
+   "video_title": "【イヤホン推奨】(綿棒)耳かき音(ヘラ型)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=UyoL-FDzcLE",
+   "start_s": 421.25,
+   "end_s": 446.4,
+   "duration_s": 25.15,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    421,
+    841
+   ]
+  },
+  {
+   "file": "mtokn-brush-R.opus",
+   "tool": "brush",
+   "ear": "R",
+   "video_id": "TlAvCd9UEyA",
+   "video_title": "【イヤホン推奨】耳かき音(筆と若干綿棒)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=TlAvCd9UEyA",
+   "start_s": 0.2,
+   "end_s": 23.25,
+   "duration_s": 23.05,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    256
+   ],
+   "catalog_bed_db": -6,
+   "sound_note": "作者说为了音压混了一点棉签；瞬态尖"
+  },
+  {
+   "file": "mtokn-brush-L.opus",
+   "tool": "brush",
+   "ear": "L",
+   "video_id": "TlAvCd9UEyA",
+   "video_title": "【イヤホン推奨】耳かき音(筆と若干綿棒)【ear cleaning ASMR】",
+   "url": "https://www.youtube.com/watch?v=TlAvCd9UEyA",
+   "start_s": 258.0,
+   "end_s": 280.65,
+   "duration_s": 22.65,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    256,
+    501
+   ],
+   "catalog_bed_db": -6,
+   "sound_note": "作者说为了音压混了一点棉签；瞬态尖"
+  },
+  {
+   "file": "mtokn-metal-pick-R.opus",
+   "tool": "metal_pick",
+   "ear": "R",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 0.4,
+   "end_s": 26.5,
+   "duration_s": 26.1,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    570
+   ],
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）"
+  },
+  {
+   "file": "mtokn-bonten-R.opus",
+   "tool": "bonten",
+   "ear": "R",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 571.15,
+   "end_s": 599.0,
+   "duration_s": 27.85,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    570,
+    672
+   ],
+   "catalog_bed_db": -2,
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）；和前面耳挖段的分界是推测：吹气前那段平滑低沉的声音"
+  },
+  {
+   "file": "mtokn-blow-R.opus",
+   "tool": "blow",
+   "ear": "R",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 675.45,
+   "end_s": 690.85,
+   "duration_s": 15.4,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    675,
+    691
+   ],
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）"
+  },
+  {
+   "file": "mtokn-metal-pick-L.opus",
+   "tool": "metal_pick",
+   "ear": "L",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 691.2,
+   "end_s": 718.8,
+   "duration_s": 27.6,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    691,
+    1270
+   ],
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）"
+  },
+  {
+   "file": "mtokn-bonten-L.opus",
+   "tool": "bonten",
+   "ear": "L",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 1270.65,
+   "end_s": 1293.0,
+   "duration_s": 22.35,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    1270,
+    1371
+   ],
+   "catalog_bed_db": -2,
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）；和前面耳挖段的分界是推测：吹气前那段平滑低沉的声音"
+  },
+  {
+   "file": "mtokn-blow-L.opus",
+   "tool": "blow",
+   "ear": "L",
+   "video_id": "AUDvCoIDGV8",
+   "video_title": "【イヤホン推奨】金属製耳かきでガリガリ耳掃除【片耳ずつ】",
+   "url": "https://www.youtube.com/watch?v=AUDvCoIDGV8",
+   "start_s": 1375.15,
+   "end_s": 1377.85,
+   "duration_s": 2.7,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    1375,
+    1378
+   ],
+   "sound_note": "单耳录音，另一耳数字静音（硬声像）"
+  },
+  {
+   "file": "mtokn-finger-massage-both.opus",
+   "tool": "finger_massage",
+   "ear": "both",
+   "video_id": "fMGeW7hi6R0",
+   "video_title": "【イヤホン推奨】指で耳のマッサージ音(ゆっくり)【ear massage asmr】",
+   "url": "https://www.youtube.com/watch?v=fMGeW7hi6R0",
+   "start_s": 0.15,
+   "end_s": 26.55,
+   "duration_s": 26.4,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    1800
+   ],
+   "catalog_bed_db": -3,
+   "sound_note": "连续揉搓，没有真正的停顿"
+  },
+  {
+   "file": "mtokn-swab-poke-both.opus",
+   "tool": "swab_poke",
+   "ear": "both",
+   "video_id": "19JClWwcJxs",
+   "video_title": "【イヤホン推奨】穴を突いてる音【バイノーラル録音】",
+   "url": "https://www.youtube.com/watch?v=19JClWwcJxs",
+   "start_s": 1.15,
+   "end_s": 28.5,
+   "duration_s": 27.35,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    1,
+    254
+   ],
+   "catalog_bed_db": -2,
+   "sound_note": "双耳录音，左右独立麦；严格左右交替，约 2 秒换一边，另一耳低约 60 dB"
+  },
+  {
+   "file": "mtokn-binaural-pick-both.opus",
+   "tool": "binaural_pick",
+   "ear": "both",
+   "video_id": "Wpf-wbcDy6c",
+   "video_title": "【イヤホン推奨】バイノーラル耳かき",
+   "url": "https://www.youtube.com/watch?v=Wpf-wbcDy6c",
+   "start_s": 1.65,
+   "end_s": 24.8,
+   "duration_s": 23.15,
+   "catalog_status": "duo_only",
+   "catalog_span_s": [
+    0,
+    775
+   ],
+   "sound_note": "双耳录音，左右来回；整组里最响，低频闷响约每分钟 15 次；录音里有喘息声，左右都有"
+  },
+  {
+   "file": "mtokn-razor-both.opus",
+   "tool": "razor",
+   "ear": "both",
+   "video_id": "jGVTgea3RB8",
+   "video_title": "【イヤホン推奨】カミソリの耳剃り・首剃り音【Shaving Sounds】",
+   "url": "https://www.youtube.com/watch?v=jGVTgea3RB8",
+   "start_s": 2.1,
+   "end_s": 29.05,
+   "duration_s": 26.95,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    0,
+    1164
+   ],
+   "catalog_bed_db": -4,
+   "sound_note": "耳朵和后颈的剃刀声，大多两耳同时；尖峰多"
+  },
+  {
+   "file": "mtokn-breath-L-1.opus",
+   "tool": "breath",
+   "ear": "L",
+   "video_id": "1cY3u1vCO4g",
+   "video_title": "【イヤホン推奨】バイノーラル吐息のみ【両耳交互】",
+   "url": "https://www.youtube.com/watch?v=1cY3u1vCO4g",
+   "start_s": 66.15,
+   "end_s": 69.6,
+   "duration_s": 3.45,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    54,
+    602
+   ],
+   "sound_note": "纯吐气，单口；作者换了几个环境录，各段响度不同"
+  },
+  {
+   "file": "mtokn-breath-R-1.opus",
+   "tool": "breath",
+   "ear": "R",
+   "video_id": "1cY3u1vCO4g",
+   "video_title": "【イヤホン推奨】バイノーラル吐息のみ【両耳交互】",
+   "url": "https://www.youtube.com/watch?v=1cY3u1vCO4g",
+   "start_s": 69.8,
+   "end_s": 73.3,
+   "duration_s": 3.5,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    54,
+    602
+   ],
+   "sound_note": "纯吐气，单口；作者换了几个环境录，各段响度不同"
+  },
+  {
+   "file": "mtokn-breath-R-2.opus",
+   "tool": "breath",
+   "ear": "R",
+   "video_id": "1cY3u1vCO4g",
+   "video_title": "【イヤホン推奨】バイノーラル吐息のみ【両耳交互】",
+   "url": "https://www.youtube.com/watch?v=1cY3u1vCO4g",
+   "start_s": 201.95,
+   "end_s": 205.75,
+   "duration_s": 3.8,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    54,
+    602
+   ],
+   "sound_note": "纯吐气，单口；作者换了几个环境录，各段响度不同"
+  },
+  {
+   "file": "mtokn-breath-L-2.opus",
+   "tool": "breath",
+   "ear": "L",
+   "video_id": "1cY3u1vCO4g",
+   "video_title": "【イヤホン推奨】バイノーラル吐息のみ【両耳交互】",
+   "url": "https://www.youtube.com/watch?v=1cY3u1vCO4g",
+   "start_s": 590.15,
+   "end_s": 592.55,
+   "duration_s": 2.4,
+   "catalog_status": "approved",
+   "catalog_span_s": [
+    54,
+    602
+   ],
+   "sound_note": "纯吐气，单口；作者换了几个环境录，各段响度不同"
+  }
+ ]
+}

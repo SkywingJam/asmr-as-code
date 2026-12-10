@@ -1,0 +1,28 @@
+{
+  "breath": [
+    {
+      "file": "../assets/mtokn/mtokn-breath-L-1.opus",
+      "side": "L",
+      "pair": false,
+      "src": "1cY3u1vCO4g:66.15"
+    },
+    {
+      "file": "../assets/mtokn/mtokn-breath-R-1.opus",
+      "side": "R",
+      "pair": false,
+      "src": "1cY3u1vCO4g:69.8"
+    },
+    {
+      "file": "../assets/mtokn/mtokn-breath-R-2.opus",
+      "side": "R",
+      "pair": false,
+      "src": "1cY3u1vCO4g:201.95"
+    },
+    {
+      "file": "../assets/mtokn/mtokn-breath-L-2.opus",
+      "side": "L",
+      "pair": false,
+      "src": "1cY3u1vCO4g:590.15"
+    }
+  ]
+}

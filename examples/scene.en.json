@@ -1,0 +1,93 @@
+{
+  "catalog": "catalog.mtokn.json",
+  "duration": 90,
+  "seed": 7,
+  "voice_dir": "../assets/voice/en-af_nicole",
+  "engine": {
+    "voice_model": "ir:ku100-D-near",
+    "far_cap_db": -30,
+    "peq": null
+  },
+  "events": [
+    {
+      "t": 0,
+      "cmd": {
+        "op": "say",
+        "utterance": "01",
+        "text": "Shh, stay still. I'm about to start.",
+        "side": "L"
+      }
+    },
+    {
+      "t": 0,
+      "cmd": {
+        "op": "bed",
+        "tool": "swab",
+        "side": "L",
+        "say": {
+          "utterance": "02",
+          "text": "Let's begin on the left, nice and gentle.",
+          "side": "L"
+        }
+      }
+    },
+    {
+      "t": 18,
+      "cmd": {
+        "op": "say",
+        "mode": "insert",
+        "utterance": "03",
+        "text": "Tell me if it tickles.",
+        "side": "L"
+      }
+    },
+    {
+      "t": 34,
+      "cmd": {
+        "op": "bed",
+        "tool": "brush",
+        "side": "R",
+        "say": {
+          "utterance": "04",
+          "text": "Switching to the right now."
+        }
+      }
+    },
+    {
+      "t": 54,
+      "cmd": {
+        "op": "stop",
+        "say": {
+          "utterance": "05",
+          "text": "One last little breath.",
+          "side": "R",
+          "then": {
+            "shot": "breath",
+            "side": "R",
+            "gap": 0.3,
+            "offset_db": -3
+          }
+        }
+      }
+    },
+    {
+      "t": 65,
+      "cmd": {
+        "op": "bed",
+        "tool": "finger_massage",
+        "side": "both"
+      }
+    },
+    {
+      "t": 83,
+      "cmd": {
+        "op": "stop",
+        "say": {
+          "utterance": "06",
+          "text": "All done. Good night.",
+          "side": "L"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "catalog": "catalog.mtokn.json",
+  "duration": 90,
+  "seed": 7,
+  "voice_dir": "../assets/voice/zh-zf_xiaobei",
+  "engine": {
+    "voice_model": "ir:ku100-D-near",
+    "far_cap_db": -30,
+    "peq": null
+  },
+  "events": [
+    {
+      "t": 0,
+      "cmd": {
+        "op": "say",
+        "utterance": "01",
+        "text": "来，别动弹啊，我这就开整了。",
+        "side": "L"
+      }
+    },
+    {
+      "t": 0,
+      "cmd": {
+        "op": "bed",
+        "tool": "swab",
+        "side": "L",
+        "say": {
+          "utterance": "02",
+          "text": "先整左边，轻点的。",
+          "side": "L"
+        }
+      }
+    },
+    {
+      "t": 18,
+      "cmd": {
+        "op": "say",
+        "mode": "insert",
+        "utterance": "03",
+        "text": "刺挠不？刺挠你就吱一声。",
+        "side": "L"
+      }
+    },
+    {
+      "t": 34,
+      "cmd": {
+        "op": "bed",
+        "tool": "brush",
+        "side": "R",
+        "say": {
+          "utterance": "04",
+          "text": "左边整完了，换右边啊。"
+        }
+      }
+    },
+    {
+      "t": 54,
+      "cmd": {
+        "op": "stop",
+        "say": {
+          "utterance": "05",
+          "text": "最后再给你吹吹。",
+          "side": "R",
+          "then": {
+            "shot": "breath",
+            "side": "R",
+            "gap": 0.3,
+            "offset_db": -3
+          }
+        }
+      }
+    },
+    {
+      "t": 65,
+      "cmd": {
+        "op": "bed",
+        "tool": "finger_massage",
+        "side": "both"
+      }
+    },
+    {
+      "t": 83,
+      "cmd": {
+        "op": "stop",
+        "say": {
+          "utterance": "06",
+          "text": "行了，整利索了，赶紧睡吧。",
+          "side": "L"
+        }
+      }
+    }
+  ]
+}

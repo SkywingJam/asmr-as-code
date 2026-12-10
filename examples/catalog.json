@@ -1,0 +1,67 @@
+{
+  "shots": "out/shots.json",
+  "tools": {
+    "keyboard": {
+      "zh": "合成键盘",
+      "calm": 1
+    },
+    "taps": {
+      "zh": "合成轻敲",
+      "calm": 2
+    }
+  },
+  "sources": [
+    {
+      "id": "keyboard-L",
+      "status": "approved",
+      "file": "out/keyboard-L.wav",
+      "spans": [
+        {
+          "tool": "keyboard",
+          "side": "L",
+          "start": 0,
+          "end": 45
+        }
+      ]
+    },
+    {
+      "id": "keyboard-R",
+      "status": "approved",
+      "file": "out/keyboard-R.wav",
+      "spans": [
+        {
+          "tool": "keyboard",
+          "side": "R",
+          "start": 0,
+          "end": 45
+        }
+      ]
+    },
+    {
+      "id": "taps-L",
+      "status": "approved",
+      "file": "out/taps-L.wav",
+      "spans": [
+        {
+          "tool": "taps",
+          "side": "L",
+          "start": 0,
+          "end": 45
+        }
+      ]
+    },
+    {
+      "id": "taps-R",
+      "status": "approved",
+      "file": "out/taps-R.wav",
+      "spans": [
+        {
+          "tool": "taps",
+          "side": "R",
+          "start": 0,
+          "end": 45
+        }
+      ]
+    }
+  ]
+}

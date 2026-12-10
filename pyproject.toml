@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asmr-as-code"
+version = "0.1.0"
+description = "JSON orchestration, spatial mixing and live HLS for interactive ASMR"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "SkywingJam"}]
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.optional-dependencies]
+kokoro = ["kokoro>=0.9"]
+
+[project.scripts]
+asmr-serve = "asmr_as_code.server:main"
+asmr-render = "asmr_as_code.simulate:main"
+
+[tool.setuptools.packages.find]
+include = ["asmr_as_code*"]
+
+[tool.setuptools.package-data]
+asmr_as_code = ["assets/ir/*.npy", "assets/ir/*.npz", "assets/ir/*.json"]

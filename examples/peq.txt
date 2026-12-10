@@ -1,0 +1,4 @@
+# Illustrative values only; not measured for any headphone.
+Preamp: -3 dB
+Filter 1: ON PK Fc 8000 Hz Gain -2 dB Q 1
+Filter 2: ON LS Fc 120 Hz Gain 1 dB Q 0.707
