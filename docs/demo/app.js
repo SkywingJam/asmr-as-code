@@ -1,59 +1,63 @@
-// Playback page: draws the timeline from data.js and follows the <audio> element.
+// Playback page: the scene JSON, a top-down head and a vertical timeline, all following the <audio> element.
 (function () {
   'use strict';
   var DATA = window.ASMR_DEMO;
   var REPO = 'https://github.com/SkywingJam/asmr-as-code';
-  var GAP_BRIDGE = 1.0; // seconds: an automatic continuation closer than this reads as one run
+  var GAP_BRIDGE = 1.0;   // s: an automatic continuation closer than this reads as one run
+  var WINDOW_S = 30;      // s of timeline visible at once
+  var NOW_AT = 1 / 3;     // where "now" sits in the timeline view
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var STILL = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var TEXT = {
     zh: {
       tagline: '用 JSON 编排 ASMR，实时混音，HLS 推流',
       phones: '请戴耳机',
-      intro: '这是一场 90 秒 ASMR 的回放。整场由下面这份编排 JSON 决定：几秒换什么工具、在哪只耳朵、什么时候说话。音频由引擎离线渲染，头部示意、时间线和高亮的命令都跟着音频走。',
+      intro: '一场 90 秒 ASMR 的回放。整场由一份编排 JSON 决定：几秒换什么工具、在哪只耳朵、什么时候说话。音频由引擎离线渲染，头部、时间线和高亮的那条命令都跟着音频走。',
       stageTitle: '声音在哪',
-      headDesc: '俯视的头部示意：哪只耳朵有音效哪边亮，人声是耳边的圆点，换边时圆点从脸前移过去。',
-      earL: '左耳 L', earR: '右耳 R', topView: '俯视，脸朝上',
-      nowAction: '音效', nowVoice: '人声', nowWaiting: '排队中',
-      timelineTitle: '时间线（点一下或拖动，跳到那个时间）',
-      rowCmd: '命令', rowL: '左耳', rowR: '右耳', rowBoth: '双耳', rowVoice: '人声',
-      legendL: '左耳音效（实色）', legendR: '右耳音效（斜纹）', legendBoth: '双耳音效（圆点）',
-      legendQueue: '▮ 排队的话', legendInsert: '◇ 插话：语音一好就说，不等前面的动作',
-      legendShot: '◆ 吐气', legendWait: '命令下达 → 出声', legendMove: '人声换边移动',
+      headDesc: '俯视的头部：哪只耳朵有音效，哪边发光；人声是耳边的光点，换边时沿脸前的弧线移过去；吐气时那只耳朵外有几缕气流。',
+      earL: '左耳 L', earR: '右耳 R', topView: '俯视',
+      flowTitle: '时间线', flowHint: '点一下跳转，拖动或滚轮翻看',
+      sideSound: '音效', sideVoice: '人声',
+      legendL: '左耳', legendR: '右耳', legendBoth: '双耳', legendQueue: '排队的话', legendInsert: '插话', legendBreath: '吐气',
       sceneTitle: '编排',
-      rule: '高亮规则：▶ 是最近开始出声的那条命令，出声时刻取时间线里的实际开始时间（不是 JSON 里的 t）；它之前开始、声音还在响的命令浅色高亮；已经下达、还没出声的标“排队中”。点一条跳到它的 t。',
+      ruleNote: '“正在执行”按实际出声的时间算，不是 JSON 里的 t。点一条跳到它的 t。',
+      fold: '收起', unfold: '展开',
       credit: '声音由 <a href="' + REPO + '">asmr-as-code</a> 引擎渲染，素材出处见 <a href="' + REPO + '/blob/main/ASSETS.md">ASSETS.md</a>。人声：Kokoro-82M（{voice}）；音效：MTO KN 的片段。',
       keys: '键盘：空格 播放/暂停，← → 前后 5 秒。',
       current: '▶ 正在执行', sounding: '发声中', waiting: '排队中',
       issued: '下达', heard: '出声', silent: '无声音',
       sides: { L: '左耳', R: '右耳', both: '双耳' },
-      none: '—', subIdle: '（此刻没有人声）', subQueue: '▮ 排队的话', subInsert: '◇ 插话',
-      moving: '（移动中）', auto: '自动续播',
-      say: '说一句', bedTo: '换到 {tool} · {side}', stop: '停下', side: '换边', resume: '继续', end: '结束',
+      chips: { L: 'L', R: 'R', both: '双耳' },
+      kStart: '开始', kTool: '换工具', kSide: '换边', kBoth: '换工具 · 换边', kStop: '停下',
+      none: '—', subIdle: '（此刻没有人声）', subQueue: '排队的话', subInsert: '插话', moving: '移动中',
+      nowSound: '音效', nowVoice: '人声', nowQueued: '排队中', colon: '：', semi: '；',
+      say: '说一句', bedTo: '换到{tool} · {side}', stop: '停下', side: '换边', resume: '继续', end: '结束',
       withSay: '，带一句话', withBreath: '，再吐一口气',
       play: '播放', pause: '暂停', title: 'asmr-as-code · 演示回放'
     },
     en: {
       tagline: 'ASMR as code: JSON orchestration, live mixing, HLS streaming',
       phones: 'Wear headphones',
-      intro: 'A 90-second ASMR session, played back. The scene JSON below decides all of it: which tool at which second, on which ear, and when to speak. The engine rendered the audio offline; the head, the timeline and the highlighted command follow the audio.',
+      intro: 'A 90-second ASMR session, played back. One scene JSON decides all of it: which tool at which second, on which ear, and when to speak. The engine rendered the audio offline; the head, the timeline and the highlighted command follow the audio.',
       stageTitle: 'Where the sound is',
-      headDesc: 'Head seen from above: an ear lights up when a sound plays there; the voice is a dot by the ear and moves across the front of the face when it changes sides.',
+      headDesc: 'Head seen from above: an ear glows while a sound plays there; the voice is a light by the ear and travels along the arc in front of the face when it changes sides; a breath shows as a few puffs by that ear.',
       earL: 'Left L', earR: 'Right R', topView: 'top view',
-      nowAction: 'Sound', nowVoice: 'Voice', nowWaiting: 'Queued',
-      timelineTitle: 'Timeline (click or drag to jump)',
-      rowCmd: 'Cmds', rowL: 'Left', rowR: 'Right', rowBoth: 'Both', rowVoice: 'Voice',
-      legendL: 'Left ear (solid)', legendR: 'Right ear (stripes)', legendBoth: 'Both ears (dots)',
-      legendQueue: '▮ Queued line', legendInsert: '◇ Inserted line: spoken once ready, without waiting',
-      legendShot: '◆ Breath', legendWait: 'Command sent → sound starts', legendMove: 'Voice moving sides',
+      flowTitle: 'Timeline', flowHint: 'Click to jump; drag or scroll to look around',
+      sideSound: 'Sounds', sideVoice: 'Voice',
+      legendL: 'Left', legendR: 'Right', legendBoth: 'Both', legendQueue: 'Queued line', legendInsert: 'Inserted', legendBreath: 'Breath',
       sceneTitle: 'Scene',
-      rule: 'Highlight: ▶ marks the command whose sound started most recently, using the actual start in the timeline (not t in the JSON); earlier commands still sounding get a light highlight; commands sent but not heard yet are marked Queued. Click one to jump to its t.',
+      ruleNote: '"Running" uses the time the sound actually started, not t in the JSON. Click one to jump to its t.',
+      fold: 'Hide', unfold: 'Show',
       credit: 'Audio rendered by the <a href="' + REPO + '">asmr-as-code</a> engine; asset sources in <a href="' + REPO + '/blob/main/ASSETS.md">ASSETS.md</a>. Voice: Kokoro-82M ({voice}); sound clips: MTO KN.',
       keys: 'Keys: Space play/pause, ← → back/forward 5 s.',
       current: '▶ Running', sounding: 'Sounding', waiting: 'Queued',
       issued: 'sent', heard: 'heard', silent: 'no sound',
       sides: { L: 'left ear', R: 'right ear', both: 'both ears' },
-      none: '—', subIdle: '(no voice right now)', subQueue: '▮ Queued', subInsert: '◇ Inserted',
-      moving: ' (moving)', auto: 'automatic continuation',
+      chips: { L: 'L', R: 'R', both: 'both' },
+      kStart: 'start', kTool: 'new tool', kSide: 'other side', kBoth: 'new tool, other side', kStop: 'stop',
+      none: '—', subIdle: '(no voice right now)', subQueue: 'Queued line', subInsert: 'Inserted', moving: 'moving',
+      nowSound: 'Sound', nowVoice: 'Voice', nowQueued: 'Queued', colon: ': ', semi: '; ',
       say: 'say a line', bedTo: 'switch to {tool}, {side}', stop: 'stop', side: 'change sides', resume: 'resume', end: 'end',
       withSay: ', with a line', withBreath: ', then a breath',
       play: 'Play', pause: 'Pause', title: 'asmr-as-code · demo playback'
@@ -61,9 +65,13 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var audio = $('audio');
-  var lanes = $('lanes');
-  var state = { lang: null, demo: null, T: null, runs: [], marks: [], rows: [], raf: 0, dragging: false };
+  var audio = $('audio'), view = $('flow'), track = $('track'), editor = $('editor');
+  var state = {
+    lang: null, demo: null, T: null, runs: [], items: [], groups: [], groupState: [],
+    pps: 20, nowY: 100, raf: 0, lastT: 0, glideTimer: 0,
+    browse: { dy: 0, dragging: false, moved: false, y0: 0, dy0: 0, timer: 0, id: null },
+    codeKey: '', codeHold: 0
+  };
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -71,13 +79,18 @@
     if (text != null) node.textContent = text;
     return node;
   }
-  function pct(t) { return (100 * t / state.demo.duration) + '%'; }
+  function svg(tag, attrs) {
+    var node = document.createElementNS(SVG_NS, tag);
+    for (var key in attrs) node.setAttribute(key, attrs[key]);
+    return node;
+  }
   function clock(t) {
     t = Math.max(0, t);
     var m = Math.floor(t / 60), s = Math.floor(t % 60);
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
   function clockFine(t) {
+    t = Math.max(0, t);
     var m = Math.floor(t / 60), s = (t - 60 * m).toFixed(1);
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
@@ -86,18 +99,22 @@
     return row ? row[state.lang] : tool;
   }
   function sideName(side) { return state.T.sides[side] || side; }
+  function chip(side) { return state.T.chips[side] || side; }
   function fill(template, values) {
     return template.replace(/\{(\w+)\}/g, function (_, key) { return values[key]; });
   }
+  function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  function active(list, t) { return list.filter(function (row) { return row.start <= t && t < row.end; }); }
 
-  // JSON syntax colouring for one event line (input is our own data, escaped first).
+  // JSON syntax colouring for one line (input is our own data, escaped first).
   function highlight(json) {
     var esc = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return esc.replace(/("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g,
-      function (all, str, colon, num, lit) {
+    return esc.replace(/("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\],])/g,
+      function (all, str, colon, num, lit, punct) {
         if (str) return '<span class="' + (colon ? 'k' : 's') + '">' + str + '</span>' + (colon || '');
         if (num) return '<span class="n">' + num + '</span>';
-        return '<span class="l">' + lit + '</span>';
+        if (lit) return '<span class="l">' + lit + '</span>';
+        return '<span class="p">' + punct + '</span>';
       });
   }
 
@@ -111,7 +128,7 @@
     return '#' + event.id + ' ' + text;
   }
 
-  // Merge each bed with its automatic continuations so the head does not flicker in the gaps.
+  // Merge each bed with its automatic continuations so labels and the head do not flicker in the gaps.
   function buildRuns(beds) {
     var runs = [];
     beds.forEach(function (bed) {
@@ -139,135 +156,91 @@
     var link = $('scene-link');
     link.textContent = state.demo.scene_file.split('/').pop();
     link.href = REPO + '/blob/main/' + state.demo.scene_file;
+    var rule = $('rule');
+    rule.textContent = '';
+    [['current', T.current], ['sounding', T.sounding], ['waiting', T.waiting]].forEach(function (item) {
+      var span = el('span', 'smp-item');
+      span.appendChild(el('span', 'smp ' + item[0]));
+      span.appendChild(document.createTextNode(item[1]));
+      rule.appendChild(span);
+    });
+    rule.appendChild(el('span', 'rule-note', T.ruleNote));
+    var legend = $('legend');
+    legend.textContent = '';
+    [['bar L', T.legendL + ' L'], ['bar R', T.legendR + ' R'], ['bar both', T.legendBoth],
+     ['bub queue', T.legendQueue], ['bub insert', '◇ ' + T.legendInsert], ['puff', T.legendBreath]].forEach(function (item) {
+      var li = el('li');
+      var key = el('span', 'key ' + item[0]);
+      if (item[0] === 'puff') key.appendChild(puffIcon());
+      li.appendChild(key);
+      li.appendChild(el('span', null, item[1]));
+      legend.appendChild(li);
+    });
+    setFoldLabel();
     setPlayLabel();
   }
 
-  function buildLegend() {
-    var T = state.T, legend = $('legend');
-    legend.textContent = '';
-    [['bed L', T.legendL], ['bed R', T.legendR], ['bed both', T.legendBoth], ['voice queue', T.legendQueue],
-     ['voice insert', T.legendInsert], ['shot', T.legendShot], ['wait', T.legendWait], ['move', T.legendMove]]
-      .forEach(function (item) {
-        var li = el('li');
-        li.appendChild(el('span', 'key ' + item[0]));
-        li.appendChild(el('span', null, item[1]));
-        legend.appendChild(li);
-      });
+  function puffIcon() {
+    var icon = svg('svg', { viewBox: '0 0 16 12', 'aria-hidden': 'true', 'class': 'puff-icon' });
+    ['M1 3 q3 -2.5 6 0 t6 0', 'M3 6.5 q3 -2.5 6 0 t6 0', 'M1 10 q3 -2.5 6 0 t6 0'].forEach(function (d) {
+      icon.appendChild(svg('path', { d: d }));
+    });
+    return icon;
   }
 
-  function block(lane, cls, start, end, glyph, label, title) {
-    var node = el('div', 'blk ' + cls);
-    node.style.left = pct(start);
-    node.style.width = pct(end - start);
-    node.title = title;
-    if (glyph) node.appendChild(el('span', 'glyph', glyph));
-    if (label) node.appendChild(el('span', 'lbl', label));
-    $('lane-' + lane).appendChild(node);
-    return node;
-  }
+  // ---------- Scene JSON, laid out like the file on disk ----------
 
-  function buildTimeline() {
+  function buildEditor() {
     var demo = state.demo, T = state.T;
-    ['cmd', 'L', 'R', 'both', 'voice'].forEach(function (id) { $('lane-' + id).textContent = ''; });
-    lanes.querySelectorAll('.gridline').forEach(function (node) { node.remove(); });
-    lanes.setAttribute('aria-valuemax', String(demo.duration));
-    demo.beds.forEach(function (bed) {
-      var name = toolName(bed.tool);
-      block(bed.side, 'bed ' + bed.side + (bed.auto ? ' auto' : ''), bed.start, bed.end, '', name,
-        name + ' · ' + sideName(bed.side) + ' · ' + clockFine(bed.start) + '–' + clockFine(bed.end) +
-        (bed.auto ? ' · ' + T.auto : ' · #' + bed.event_id));
-    });
-    demo.shots.forEach(function (shot) {
-      var name = toolName(shot.tool);
-      block(shot.side, 'shot', shot.start, shot.end, '◆', name,
-        name + ' · ' + sideName(shot.side) + ' · ' + clockFine(shot.start) + '–' + clockFine(shot.end) + ' · #' + shot.event_id);
-    });
-    demo.lines.forEach(function (line) {
-      var side = line.side === 'moving' ? line.from_side + '→' + line.to_side : line.side === 'both' ? 'LR' : line.side;
-      var node = block('voice', 'voice ' + line.mode, line.start, line.end, line.mode === 'insert' ? '◇' : '▮', side,
-        line.text + '\n' + (line.mode === 'insert' ? T.subInsert : T.subQueue) + ' · ' + clockFine(line.start) + '–' +
-        clockFine(line.end) + ' · #' + line.event_id);
-      if (line.side === 'moving') {
-        var bar = el('span', 'move');
-        bar.style.width = (100 * Math.min(1, line.move_s / (line.end - line.start))) + '%';
-        node.appendChild(bar);
-      }
-    });
-    // Command lane: a pin when the command is sent, a dashed wait, a tick when its sound starts.
-    var lastEnd = [-Infinity, -Infinity];
-    state.marks = demo.events.map(function (event) {
-      var start = event.start == null ? event.requested_at : event.start;
-      var lane = lastEnd[0] <= event.requested_at ? 0 : 1;
-      lastEnd[lane] = start + demo.duration * 0.045;
-      var node = el('div', 'cmd-mark');
-      node.style.left = pct(event.requested_at);
-      node.style.width = pct(start - event.requested_at);
-      node.style.top = (lane ? 22 : 5) + 'px';
-      if (start > event.requested_at) node.appendChild(el('span', 'wait'));
-      node.appendChild(el('span', 'pin' + (event.mode === 'insert' ? ' insert' : '')));
-      if (event.start != null) node.appendChild(el('span', 'go'));
-      node.appendChild(el('span', 'num', '#' + event.id));
-      $('lane-cmd').appendChild(node);
-      return node;
-    });
-    layoutAxis();
-  }
-
-  function layoutAxis() {
-    var demo = state.demo, axis = $('axis');
-    axis.textContent = '';
-    lanes.querySelectorAll('.gridline').forEach(function (node) { node.remove(); });
-    var width = lanes.clientWidth || 600;
-    var step = width < 420 ? 30 : width < 700 ? 15 : 10;
-    for (var t = 0; t <= demo.duration + 1e-6; t += step) {
-      var tick = el('span', 'tick', clock(t));
-      if (t === 0) tick.classList.add('first');
-      if (t + step > demo.duration + 1e-6) tick.classList.add('last');
-      tick.style.left = pct(t);
-      axis.appendChild(tick);
-      if (t > 0 && t < demo.duration) {
-        var line = el('div', 'gridline');
-        line.style.left = pct(t);
-        lanes.insertBefore(line, lanes.firstChild);
-      }
+    editor.textContent = '';
+    var head = JSON.parse(demo.scene_header + ']}');
+    var top = JSON.stringify(head, null, 2).split('\n');
+    top[top.length - 2] = top[top.length - 2].replace('[]', '[');
+    top.pop();
+    var lineNo = 0;
+    function addLine(parent, text) {
+      lineNo += 1;
+      var row = el('div', 'ln');
+      row.appendChild(el('span', 'num', String(lineNo)));
+      var code = el('span', 'lc');
+      var indent = text.length - text.replace(/^ +/, '').length;
+      code.style.paddingLeft = (indent + 2) + 'ch';
+      code.innerHTML = highlight(text.slice(indent));
+      row.appendChild(code);
+      parent.appendChild(row);
+      return row;
     }
-    // Hide block labels that would be cut off.
-    lanes.querySelectorAll('.blk').forEach(function (node) {
-      var lbl = node.querySelector('.lbl'), glyph = node.querySelector('.glyph');
-      if (lbl) lbl.style.display = '';
-      if (glyph) glyph.style.display = '';
-      if (lbl && lbl.scrollWidth + (glyph ? 16 : 10) > node.clientWidth) lbl.style.display = 'none';
-      if (glyph && glyph.offsetWidth + 6 > node.clientWidth) glyph.style.display = 'none';
-    });
-  }
-
-  function buildEvents() {
-    var demo = state.demo, T = state.T, list = $('events');
-    list.textContent = '';
-    $('scene-head').textContent = demo.scene_header;
-    state.rows = demo.events.map(function (event) {
+    top.forEach(function (text) { addLine(editor, text); });
+    state.groups = demo.events.map(function (event, index) {
       event.cmd = JSON.parse(event.json).cmd;
-      var li = el('li', 'ev');
-      li.tabIndex = 0;
-      li.setAttribute('role', 'button');
-      var meta = el('div', 'ev-meta');
-      meta.appendChild(el('span', 'id', '#' + event.id));
-      meta.appendChild(el('span', 'times', T.issued + ' ' + clockFine(event.requested_at) + ' →'));
-      meta.appendChild(el('span', 'times', event.start == null ? T.silent : T.heard + ' ' + clockFine(event.start)));
-      meta.appendChild(el('span', 'chip c-current', T.current));
-      meta.appendChild(el('span', 'chip c-sounding', T.sounding));
-      meta.appendChild(el('span', 'chip c-waiting', T.waiting));
-      var code = el('div', 'ev-code');
-      code.innerHTML = highlight(event.json) + (event.id < demo.events.length - 1 ? ',' : '');
-      li.appendChild(meta);
-      li.appendChild(code);
-      li.addEventListener('click', function () { seek(event.t); });
-      li.addEventListener('keydown', function (e) {
+      var group = el('div', 'ev');
+      group.tabIndex = 0;
+      group.setAttribute('role', 'button');
+      group.dataset.id = event.id;
+      var text = JSON.stringify(JSON.parse(event.json), null, 2).split('\n').map(function (line) { return '    ' + line; });
+      if (index < demo.events.length - 1) text[text.length - 1] += ',';
+      text.forEach(function (line, k) {
+        var row = addLine(group, line);
+        if (k) return;
+        var meta = el('span', 'ev-meta');
+        meta.appendChild(el('b', null, '#' + event.id));
+        meta.appendChild(document.createTextNode(' ' + T.issued + ' ' + clockFine(event.requested_at) + ' → ' +
+          (event.start == null ? T.silent : T.heard + ' ' + clockFine(event.start))));
+        row.querySelector('.lc').appendChild(meta);
+        row.appendChild(el('span', 'tag'));
+      });
+      group.title = describe(event);
+      group.addEventListener('click', function () { seek(event.t); });
+      group.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); seek(event.t); }
       });
-      list.appendChild(li);
-      return li;
+      editor.appendChild(group);
+      return group;
     });
+    addLine(editor, '  ]');
+    addLine(editor, '}');
+    state.groupState = state.groups.map(function () { return null; });
+    state.codeKey = '';
   }
 
   function eventStates(t) {
@@ -283,85 +256,354 @@
     });
   }
 
-  function active(list, t) { return list.filter(function (row) { return row.start <= t && t < row.end; }); }
-
-  function updateHead(t) {
-    var T = state.T;
-    var runs = active(state.runs, t), shots = active(state.demo.shots, t), lines = active(state.demo.lines, t);
-    var sides = { L: null, R: null };
-    runs.forEach(function (run) {
-      if (run.side === 'both') { sides.L = sides.L || 'both'; sides.R = sides.R || 'both'; }
-      else sides[run.side] = run.side;
+  function updateEditor(t) {
+    var T = state.T, states = eventStates(t), key = [];
+    states.forEach(function (name, index) {
+      if (name === 'current' || name === 'waiting') key.push(name[0] + index);
+      if (state.groupState[index] === name) return;
+      state.groupState[index] = name;
+      var group = state.groups[index];
+      group.className = 'ev' + (name ? ' ' + name : '');
+      group.querySelector('.tag').textContent = T[name] || '';
     });
-    var shotSides = {};
-    shots.forEach(function (shot) { shotSides[shot.side] = true; if (shot.side === 'both') { shotSides.L = shotSides.R = true; } });
-    ['L', 'R'].forEach(function (ear) {
-      var mode = sides[ear] || (shotSides[ear] ? ear : null);
-      $('glow-' + ear + '-bed').classList.toggle('on', mode === ear);
-      $('glow-' + ear + '-both').classList.toggle('on', mode === 'both');
-      $('ear-' + ear).setAttribute('class', 'ear' + (mode ? ' on-' + mode : ''));
-      $('shot-' + ear).classList.toggle('on', !!shotSides[ear]);
-    });
-    var dot = $('voice-dot'), line = lines[0];
-    if (line) {
-      var angle = function (side) { return side === 'L' ? 162 : side === 'R' ? 18 : 90; };
-      var deg = angle(line.side);
-      if (line.side === 'moving') {
-        var k = Math.min(1, Math.max(0, (t - line.start) / line.move_s));
-        deg = angle(line.from_side) + (angle(line.to_side) - angle(line.from_side)) * k;
-      }
-      var rad = deg * Math.PI / 180;
-      dot.setAttribute('transform', 'translate(' + (110 + 72 * Math.cos(rad)).toFixed(1) + ' ' + (112 - 72 * Math.sin(rad)).toFixed(1) + ')');
+    key = key.join(' ');
+    if (key !== state.codeKey) {
+      var first = !state.codeKey;
+      state.codeKey = key;
+      if (Date.now() > state.codeHold) followCode(states, first);
     }
-    dot.setAttribute('class', 'voice-dot' + (line ? ' on' : '') + (line && line.mode === 'insert' ? ' insert' : ''));
-
-    // Text under the head.
-    var action = $('now-action');
-    action.textContent = '';
-    runs.concat(shots).forEach(function (row, index) {
-      if (index) action.appendChild(el('br'));
-      if (shots.indexOf(row) >= 0) action.appendChild(el('span', null, '◆ '));
-      else action.appendChild(el('span', 'swatch ' + row.side));
-      action.appendChild(document.createTextNode(toolName(row.tool) + ' · ' + sideName(row.side)));
-    });
-    if (!action.childNodes.length) action.appendChild(el('span', 'muted', T.none));
-    var voice = $('now-voice');
-    if (!line) voice.innerHTML = '<span class="muted">' + T.none + '</span>';
-    else if (line.side === 'moving') {
-      voice.textContent = sideName(line.from_side) + ' → ' + sideName(line.to_side);
-      if (t - line.start < line.move_s) voice.appendChild(el('span', 'nowrap', T.moving));
-    }
-    else voice.textContent = sideName(line.side) + (line.mode === 'insert' ? ' · ' + T.subInsert : '');
-    return line;
+    return states;
   }
 
-  function update(t) {
-    var demo = state.demo, T = state.T;
-    t = Math.min(Math.max(0, t), demo.duration);
-    $('playhead').style.left = pct(t);
-    if (!state.dragging || document.activeElement !== $('seek')) $('seek').value = t.toFixed(2);
-    $('clock').textContent = clock(t) + ' / ' + clock(demo.duration);
-    lanes.setAttribute('aria-valuenow', t.toFixed(1));
-    lanes.setAttribute('aria-valuetext', clock(t));
-    var line = updateHead(t);
-    var states = eventStates(t);
-    var waiting = [];
-    states.forEach(function (name, index) {
-      state.rows[index].className = 'ev' + (name ? ' ' + name : '');
-      state.marks[index].classList.toggle('active', name === 'current' || name === 'waiting');
-      if (name === 'waiting') waiting.push(describe(demo.events[index]));
+  // Keep the running command (and the queued one after it, if both fit) in view.
+  function followCode(states, instant) {
+    if (!editor.clientHeight) return;
+    var current = states.indexOf('current'), waiting = states.lastIndexOf('waiting');
+    var anchor = current >= 0 ? current : waiting;
+    if (anchor < 0) return;
+    var box = editor.getBoundingClientRect();
+    var a = state.groups[anchor].getBoundingClientRect();
+    var top = a.top - box.top + editor.scrollTop, bottom = top + a.height;
+    if (waiting > anchor) {
+      var w = state.groups[waiting].getBoundingClientRect();
+      bottom = w.bottom - box.top + editor.scrollTop;
+    }
+    var room = editor.clientHeight;
+    var target = bottom - top < room * 0.8 ? top - (room - (bottom - top)) * 0.3 : top - 8;
+    target = clamp(target, 0, editor.scrollHeight - room);
+    if (Math.abs(target - editor.scrollTop) < 2) return;
+    editor.scrollTo({ top: target, behavior: instant ? 'auto' : 'smooth' });
+  }
+
+  // ---------- Vertical timeline ----------
+
+  function item(node, start, end, kind) {
+    node.dataset.t = start;
+    track.appendChild(node);
+    var row = { node: node, start: start, end: end, kind: kind, phase: '' };
+    state.items.push(row);
+    return row;
+  }
+
+  function buildFlow() {
+    var demo = state.demo, T = state.T, runs = state.runs;
+    state.items = [];
+    track.textContent = '';
+    var axis = el('div', 'axis');
+    axis.id = 'axis';
+    track.appendChild(axis);
+    state.axis = axis;
+    for (var t = 0; t <= demo.duration + 1e-6; t += 5) {
+      var dot = el('div', 'tick' + (t % 10 === 0 ? ' major' : ''));
+      dot.dataset.at = t;
+      track.appendChild(dot);
+      if (t % 10 === 0) {
+        var label = el('div', 'tick-label', clock(t));
+        label.dataset.at = t;
+        track.appendChild(label);
+      }
+    }
+    // Sound beds: a bar per rendered segment, a label per run, marks where things change or stop.
+    demo.beds.forEach(function (bed) {
+      var bar = el('div', 'bar ' + bed.side);
+      bar.title = toolName(bed.tool) + ' · ' + sideName(bed.side) + ' · ' + clockFine(bed.start) + '–' + clockFine(bed.end);
+      item(bar, bed.start, bed.end, 'bar');
     });
-    var wait = $('now-waiting');
-    wait.textContent = '';
-    if (waiting.length) waiting.forEach(function (text, index) {
-      if (index) wait.appendChild(el('br'));
-      wait.appendChild(document.createTextNode(text));
+    // A run ends in a stop when a stop command ran before the next run (or there is no next run).
+    function stopped(run, next) {
+      if (!next) return true;
+      return demo.events.some(function (event) {
+        return event.op === 'stop' && event.executed_at != null && event.executed_at >= run.start && event.executed_at < next.start;
+      });
+    }
+    runs.forEach(function (run, index) {
+      var prev = runs[index - 1], next = runs[index + 1];
+      var fresh = !prev || stopped(prev, run);
+      var kind = fresh ? T.kStart : prev.tool !== run.tool && prev.side !== run.side ? T.kBoth :
+        prev.side !== run.side ? T.kSide : T.kTool;
+      var label = el('div', 'lab run ' + run.side);
+      var line = el('span', 'lab-main');
+      line.appendChild(el('span', 'tool', toolName(run.tool)));
+      line.appendChild(el('span', 'ear-chip ' + run.side, chip(run.side)));
+      label.appendChild(line);
+      label.appendChild(el('span', 'kind', kind));
+      label.title = toolName(run.tool) + ' · ' + sideName(run.side) + ' · ' + clockFine(run.start) + '–' + clockFine(run.end);
+      var r = item(label, run.start, run.end, 'label');
+      r.y = run.start;
+      r.sticky = true;
+      var mark = el('div', 'mk ' + (fresh ? 'start' : 'change'));
+      item(mark, run.start, run.end, 'mark').y = run.start;
+      if (stopped(run, next)) {
+        var stop = el('div', 'lab stop', '■ ' + T.kStop);
+        stop.title = T.kStop + ' · ' + clockFine(run.end);
+        var s = item(stop, run.end, run.end + 0.01, 'label');
+        s.y = run.end;
+        var stopMark = el('div', 'mk stop');
+        item(stopMark, run.end, run.end + 0.01, 'mark').y = run.end;
+      }
     });
-    else wait.appendChild(el('span', 'muted', T.none));
+    // Voice: a bracket for how long it sounds, a bubble with the line.
+    demo.lines.forEach(function (line) {
+      var bracket = el('div', 'vbr ' + line.mode);
+      item(bracket, line.start, line.end, 'vbr');
+      var bubble = el('div', 'bubble ' + line.mode + (line.side === 'moving' ? ' moving' : ''));
+      var meta = el('span', 'b-meta');
+      var side = line.side === 'moving' ? line.from_side + ' → ' + line.to_side : chip(line.side);
+      meta.textContent = (line.mode === 'insert' ? '◇ ' + T.subInsert + ' · ' : '') + side + ' · ' + clockFine(line.start);
+      bubble.appendChild(meta);
+      bubble.appendChild(el('span', 'b-text', line.text));
+      bubble.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+      bubble.title = line.text + '\n#' + line.event_id + ' · ' + clockFine(line.start) + '–' + clockFine(line.end);
+      item(bubble, line.start, line.end, 'bubble').y = line.start;
+    });
+    demo.shots.forEach(function (shot) {
+      item(el('div', 'vbr shot'), shot.start, shot.end, 'vbr');
+      var mark = el('div', 'bubble shot');
+      mark.appendChild(puffIcon());
+      mark.appendChild(el('span', null, toolName(shot.tool) + ' · ' + chip(shot.side)));
+      mark.title = toolName(shot.tool) + ' · ' + sideName(shot.side) + ' · ' + clockFine(shot.start) + '–' + clockFine(shot.end);
+      item(mark, shot.start, shot.end, 'bubble').y = shot.start;
+    });
+    layoutFlow();
+  }
+
+  // Place everything for the current view height; stack labels and bubbles so none overlap.
+  function layoutFlow() {
+    var demo = state.demo, height = view.clientHeight || 400;
+    state.pps = clamp(height / WINDOW_S, 8, 40);
+    state.nowY = Math.round(height * NOW_AT);
+    var pps = state.pps;
+    $('nowline').style.top = state.nowY + 'px';
+    track.style.height = (demo.duration * pps) + 'px';
+    state.axis.style.height = (demo.duration * pps) + 'px';
+    track.querySelectorAll('[data-at]').forEach(function (node) { node.style.top = (node.dataset.at * pps) + 'px'; });
+    var stacks = { label: -Infinity, bubble: -Infinity };
+    state.items.slice().sort(function (a, b) { return (a.y != null ? a.y : a.start) - (b.y != null ? b.y : b.start); })
+      .forEach(function (row) {
+        var top = row.start * pps;
+        if (row.kind === 'bar' || row.kind === 'vbr') {
+          row.node.style.top = top + 'px';
+          row.node.style.height = Math.max(2, (row.end - row.start) * pps) + 'px';
+        } else if (row.kind === 'mark') {
+          row.node.style.top = (row.y * pps) + 'px';
+        } else {
+          var lane = row.kind === 'label' ? 'label' : 'bubble';
+          var y = Math.max(row.y * pps - (lane === 'label' ? 7 : 6), stacks[lane] + 6);
+          row.node.style.top = y + 'px';
+          row.top = y;
+          row.height = row.node.offsetHeight;
+          stacks[lane] = y + row.height;
+        }
+      });
+    // A pinned run label stops above the next label on its side.
+    var labels = state.items.filter(function (row) { return row.kind === 'label'; })
+      .sort(function (a, b) { return a.top - b.top; });
+    labels.forEach(function (row, i) {
+      var below = labels[i + 1] ? labels[i + 1].top : Infinity;
+      row.limit = Math.min(row.end * pps, below) - row.height - 6 - row.top;
+      row.shift = null;
+    });
+  }
+
+  function updateFlow(t) {
+    var y = state.nowY - t * state.pps + state.browse.dy;
+    track.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
+    $('nowline').style.transform = 'translate3d(0,' + state.browse.dy.toFixed(1) + 'px,0)';
+    $('nowclock').textContent = clockFine(t);
+    // Time labels hide behind the clock on the "now" line.
+    var nowAt = state.nowY + state.browse.dy;
+    track.querySelectorAll('.tick-label').forEach(function (label) {
+      label.classList.toggle('hidden', Math.abs(label.dataset.at * state.pps + y - nowAt) < 14);
+    });
+    var pinAt = 12 - y; // track coordinate of the top of the view, plus a margin
+    state.items.forEach(function (row) {
+      if (row.sticky) {
+        // The label of a sound that is still playing stays at the top until the sound ends.
+        var shift = Math.max(0, Math.min(pinAt - row.top, row.limit));
+        if (shift !== row.shift) {
+          row.node.style.transform = shift ? 'translateY(' + shift.toFixed(1) + 'px)' : '';
+          row.node.classList.toggle('pinned', shift > 0);
+          row.shift = shift;
+        }
+      }
+      var phase = t >= row.end ? 'past' : t >= row.start ? 'on' : 'next';
+      if (row.kind === 'mark' || row.kind === 'label') phase = t >= row.start ? (t < row.end ? 'on' : 'past') : 'next';
+      if (phase !== row.phase) {
+        row.node.classList.remove('past', 'on', 'next');
+        row.node.classList.add(phase);
+        row.phase = phase;
+      }
+    });
+  }
+
+  function glide() {
+    view.classList.add('glide');
+    clearTimeout(state.glideTimer);
+    state.glideTimer = setTimeout(function () { view.classList.remove('glide'); }, 420);
+  }
+
+  function endBrowse(delay) {
+    clearTimeout(state.browse.timer);
+    state.browse.timer = setTimeout(function () {
+      if (state.browse.dragging) return;
+      glide();
+      state.browse.dy = 0;
+      view.classList.remove('browsing');
+      update(audio.currentTime);
+    }, delay);
+  }
+
+  function setBrowse(dy) {
+    var t = audio.currentTime, pps = state.pps;
+    // Keep the view between the start and the end of the session.
+    state.browse.dy = clamp(dy, (t - state.demo.duration) * pps, t * pps);
+    view.classList.add('browsing');
+    update(t);
+  }
+
+  function timeAtY(clientY) {
+    var box = view.getBoundingClientRect();
+    return (clientY - box.top - state.nowY - state.browse.dy) / state.pps + audio.currentTime;
+  }
+
+  // ---------- Head ----------
+
+  var ANGLE = { L: 148, R: 32, both: 90 };
+  var C = { x: 200, y: 200, r: 124 };
+  var EAR = { L: { x: 114, dir: -1 }, R: { x: 286, dir: 1 } };
+  function onArc(deg, r) {
+    var rad = deg * Math.PI / 180;
+    return { x: C.x + (r || C.r) * Math.cos(rad), y: C.y - (r || C.r) * Math.sin(rad) };
+  }
+  function earArc(ear, r) {
+    var e = EAR[ear], a0 = 28 * Math.PI / 180;
+    var x = e.x + e.dir * r * Math.cos(a0), y1 = C.y - r * Math.sin(a0), y2 = C.y + r * Math.sin(a0);
+    return 'M ' + x.toFixed(1) + ' ' + y1.toFixed(1) + ' A ' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 ' +
+      (e.dir > 0 ? 1 : 0) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1);
+  }
+
+  function updateHead(t) {
+    var runs = active(state.runs, t), shots = active(state.demo.shots, t), lines = active(state.demo.lines, t);
+    var modes = { L: null, R: null }, shotOn = { L: null, R: null };
+    runs.forEach(function (run) {
+      if (run.side === 'both') { modes.L = modes.L || 'both'; modes.R = modes.R || 'both'; }
+      else modes[run.side] = run.side;
+    });
+    shots.forEach(function (shot) {
+      if (shot.side === 'both') { shotOn.L = shotOn.R = shot; } else shotOn[shot.side] = shot;
+    });
+    ['L', 'R'].forEach(function (ear) {
+      var mode = modes[ear], shot = shotOn[ear];
+      var glow = $('glow-' + ear);
+      glow.setAttribute('fill', 'url(#g-' + (mode || ear) + ')');
+      var level = mode ? 0.82 + 0.18 * Math.sin(t * 2.1 + (ear === 'R' ? 1.3 : 0)) : shot ? 0.45 : 0;
+      glow.style.opacity = level.toFixed(3);
+      $('ear-' + ear).setAttribute('class', 'ear' + (mode ? ' on ' + mode : shot ? ' on ' + ear : ''));
+      $('ear-label-' + ear).setAttribute('class', 'ear-label' + (mode || shot ? ' on' : ''));
+      // Sound: three arcs drifting outward from the ear.
+      var waves = $('waves-' + ear);
+      waves.setAttribute('class', 'waves ' + (mode || ear) + (mode ? ' on' : ''));
+      Array.prototype.forEach.call(waves.children, function (path, i) {
+        var k = STILL ? 0.2 + i / 3 : ((t * 0.7) + i / 3) % 1;
+        path.setAttribute('d', earArc(ear, 26 + 40 * k));
+        path.style.opacity = mode ? (Math.sin(Math.PI * k) * 0.9).toFixed(3) : 0;
+      });
+      // Breath: puffs leaving the ear.
+      var puff = $('puff-' + ear), e = EAR[ear];
+      puff.setAttribute('class', 'puff' + (shot ? ' on' : ''));
+      Array.prototype.forEach.call(puff.children, function (path, i) {
+        if (!shot) { path.style.opacity = 0; return; }
+        var age = t - shot.start, k = STILL ? 0.2 + i / 4 : ((age * 0.9) + i / 3) % 1;
+        var env = Math.min(1, age / 0.4, (shot.end - t) / 0.6);
+        var x = e.x + e.dir * (16 + 50 * k), y = C.y + (i - 1) * 15 + (i === 1 ? 0 : (i - 1) * 6 * k);
+        path.setAttribute('d', 'M ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' q ' + (e.dir * 6) + ' -5 ' + (e.dir * 12) + ' 0 t ' + (e.dir * 12) + ' 0');
+        path.style.opacity = (Math.sin(Math.PI * k) * env).toFixed(3);
+      });
+    });
+    var voice = $('voice'), line = lines[0], trail = $('trail');
+    trail.setAttribute('d', '');
+    if (line) {
+      var deg = ANGLE[line.side] != null ? ANGLE[line.side] : 90;
+      if (line.side === 'moving') {
+        var k = clamp((t - line.start) / line.move_s, 0, 1);
+        k = k * k * (3 - 2 * k);
+        var a0 = ANGLE[line.from_side], a1 = ANGLE[line.to_side];
+        deg = a0 + (a1 - a0) * k;
+        if (k > 0.01) {
+          var p0 = onArc(a0), p1 = onArc(deg);
+          trail.setAttribute('d', 'M ' + p0.x.toFixed(1) + ' ' + p0.y.toFixed(1) + ' A ' + C.r + ' ' + C.r + ' 0 0 ' +
+            (a1 < a0 ? 1 : 0) + ' ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1));
+        }
+      }
+      var p = onArc(deg);
+      voice.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
+      var rk = STILL ? 0.3 : ((t - line.start) * 1.2) % 1;
+      $('ripple').setAttribute('r', (8 + 16 * rk).toFixed(1));
+      $('ripple').style.opacity = (0.8 * (1 - rk)).toFixed(3);
+    }
+    voice.setAttribute('class', 'voice' + (line ? ' on ' + line.mode : ''));
+    return { runs: runs, shots: shots, line: line };
+  }
+
+  function updateText(t, now, states) {
+    var T = state.T, demo = state.demo, box = $('now');
+    box.textContent = '';
+    var sound = el('span', 'now-part');
+    sound.appendChild(el('span', 'now-key', T.nowSound));
+    if (!now.runs.length && !now.shots.length) sound.appendChild(el('span', 'muted', T.none));
+    now.runs.forEach(function (run) {
+      var span = el('span', 'now-val');
+      span.appendChild(el('span', 'swatch ' + run.side));
+      span.appendChild(document.createTextNode(toolName(run.tool) + ' · ' + sideName(run.side)));
+      sound.appendChild(span);
+    });
+    now.shots.forEach(function (shot) {
+      var span = el('span', 'now-val');
+      span.appendChild(puffIcon());
+      span.appendChild(document.createTextNode(toolName(shot.tool) + ' · ' + sideName(shot.side)));
+      sound.appendChild(span);
+    });
+    box.appendChild(sound);
+    var voice = el('span', 'now-part');
+    voice.appendChild(el('span', 'now-key', T.nowVoice));
+    var line = now.line;
+    if (!line) voice.appendChild(el('span', 'muted', T.none));
+    else if (line.side === 'moving') {
+      var moving = t - line.start < line.move_s;
+      voice.appendChild(el('span', 'now-val', sideName(line.from_side) + ' → ' + sideName(line.to_side) + (moving ? ' · ' + T.moving : '')));
+    } else voice.appendChild(el('span', 'now-val', sideName(line.side)));
+    box.appendChild(voice);
+
+    var queued = $('queued'), waiting = [];
+    states.forEach(function (name, index) { if (name === 'waiting') waiting.push(describe(demo.events[index])); });
+    queued.textContent = waiting.length ? T.nowQueued + T.colon + waiting.join(T.semi) : '';
+    queued.classList.toggle('empty', !waiting.length);
+
     var tag = $('sub-tag'), sub = $('sub-text');
     if (line) {
-      tag.className = 'sub-tag chip';
-      tag.textContent = line.mode === 'insert' ? T.subInsert : T.subQueue;
+      var where = line.side === 'moving' ? chip(line.from_side) + ' → ' + chip(line.to_side) : chip(line.side);
+      tag.textContent = (line.mode === 'insert' ? '◇ ' + T.subInsert : '▮ ' + T.subQueue) + ' · ' + where;
+      tag.className = 'sub-tag ' + line.mode;
       sub.className = 'sub-text';
       sub.textContent = line.text;
       sub.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -373,14 +615,30 @@
     }
   }
 
+  // ---------- Playback ----------
+
+  function update(t) {
+    var demo = state.demo;
+    t = clamp(t, 0, demo.duration);
+    if (Math.abs(t - state.lastT) > 1.5 && !state.browse.dragging) glide();
+    state.lastT = t;
+    if (document.activeElement !== $('seek') || !state.seeking) $('seek').value = t.toFixed(2);
+    $('clock').textContent = clock(t) + ' / ' + clock(demo.duration);
+    var now = updateHead(t);
+    var states = updateEditor(t);
+    updateText(t, now, states);
+    updateFlow(t);
+  }
+
   function tick() {
     update(audio.currentTime);
     state.raf = audio.paused ? 0 : requestAnimationFrame(tick);
   }
 
   function seek(t) {
-    t = Math.min(Math.max(0, t), state.demo.duration);
+    t = clamp(t, 0, state.demo.duration);
     try { audio.currentTime = t; } catch (err) { /* metadata not loaded yet */ }
+    state.codeHold = 0;
     update(t);
   }
 
@@ -388,6 +646,11 @@
     var playing = !audio.paused;
     $('play').classList.toggle('playing', playing);
     $('play').setAttribute('aria-label', playing ? state.T.pause : state.T.play);
+  }
+
+  function setFoldLabel() {
+    var open = $('fold').getAttribute('aria-expanded') === 'true';
+    $('fold').textContent = open ? state.T.fold : state.T.unfold;
   }
 
   function toggle() {
@@ -406,9 +669,8 @@
     state.runs = buildRuns(state.demo.beds);
     $('seek').max = String(state.demo.duration);
     applyText();
-    buildLegend();
-    buildTimeline();
-    buildEvents();
+    buildEditor();
+    buildFlow();
     if (history.replaceState) history.replaceState(null, '', '#' + lang);
     audio.src = state.demo.audio;
     audio.addEventListener('loadedmetadata', function () {
@@ -416,30 +678,64 @@
       if (wasPlaying) toggle();
     }, { once: true });
     audio.load();
+    state.lastT = t;
     update(t);
   }
 
-  function timeAt(clientX) {
-    var box = lanes.getBoundingClientRect();
-    return Math.min(1, Math.max(0, (clientX - box.left) / box.width)) * state.demo.duration;
-  }
+  // ---------- Wiring ----------
 
-  // Wire up controls.
   document.querySelectorAll('.langs button').forEach(function (button) {
     button.addEventListener('click', function () { setLang(button.dataset.lang); });
   });
   $('play').addEventListener('click', toggle);
-  $('seek').addEventListener('input', function () { state.dragging = true; seek(parseFloat(this.value)); });
-  $('seek').addEventListener('change', function () { state.dragging = false; });
-  lanes.addEventListener('pointerdown', function (e) {
-    state.dragging = true;
-    lanes.setPointerCapture(e.pointerId);
-    seek(timeAt(e.clientX));
+  $('seek').addEventListener('input', function () { state.seeking = true; seek(parseFloat(this.value)); });
+  $('seek').addEventListener('change', function () { state.seeking = false; });
+  $('fold').addEventListener('click', function () {
+    var open = this.getAttribute('aria-expanded') !== 'true';
+    this.setAttribute('aria-expanded', String(open));
+    $('code-col').classList.toggle('folded', !open);
+    setFoldLabel();
+    if (open) { state.codeKey = ''; update(audio.currentTime); }
   });
-  lanes.addEventListener('pointermove', function (e) { if (state.dragging && lanes.hasPointerCapture(e.pointerId)) seek(timeAt(e.clientX)); });
-  ['pointerup', 'pointercancel'].forEach(function (name) {
-    lanes.addEventListener(name, function () { state.dragging = false; });
+  // The reader scrolling the code pauses following for a while.
+  ['wheel', 'touchmove'].forEach(function (name) {
+    editor.addEventListener(name, function () { state.codeHold = Date.now() + 6000; }, { passive: true });
   });
+
+  // Timeline: a click jumps; a drag or the wheel looks around, then the view returns to "now".
+  view.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var b = state.browse;
+    b.dragging = true; b.moved = false; b.y0 = e.clientY; b.dy0 = b.dy; b.id = e.pointerId;
+    clearTimeout(b.timer);
+  });
+  view.addEventListener('pointermove', function (e) {
+    var b = state.browse;
+    if (!b.dragging || e.pointerId !== b.id) return;
+    if (!b.moved && Math.abs(e.clientY - b.y0) < 5) return;
+    if (!b.moved) { b.moved = true; try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    setBrowse(b.dy0 + e.clientY - b.y0);
+  });
+  view.addEventListener('pointerup', function (e) {
+    var b = state.browse;
+    if (!b.dragging || e.pointerId !== b.id) return;
+    b.dragging = false;
+    if (!b.moved) {
+      var target = e.target.closest && e.target.closest('[data-t]');
+      var t = target && target.dataset.t != null && !target.classList.contains('tick') && !target.classList.contains('tick-label')
+        ? parseFloat(target.dataset.t) : timeAtY(e.clientY);
+      b.dy = 0;
+      view.classList.remove('browsing');
+      seek(t);
+    } else endBrowse(250);
+  });
+  view.addEventListener('pointercancel', function () { state.browse.dragging = false; endBrowse(250); });
+  view.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    setBrowse(state.browse.dy - e.deltaY);
+    endBrowse(1200);
+  }, { passive: false });
+
   audio.addEventListener('play', function () { setPlayLabel(); if (!state.raf) state.raf = requestAnimationFrame(tick); });
   audio.addEventListener('pause', function () { setPlayLabel(); update(audio.currentTime); });
   audio.addEventListener('ended', function () { setPlayLabel(); update(state.demo.duration); });
@@ -460,10 +756,12 @@
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(layoutAxis, 80);
+    resizeTimer = setTimeout(function () { layoutFlow(); state.codeKey = ''; update(audio.currentTime); }, 80);
   });
 
   var hash = location.hash.replace('#', '');
   var prefersZh = (navigator.languages || [navigator.language || '']).some(function (code) { return /^zh/i.test(code); });
   setLang(DATA.demos[hash] ? hash : prefersZh ? 'zh' : 'en');
+  // Fonts can change label heights after the first layout.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layoutFlow(); update(audio.currentTime); });
 })();

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from tools import build_demo_page
@@ -69,6 +70,18 @@ class DemoPageDataTests(unittest.TestCase):
             self.assertNotIn('<script src="http', text)
             self.assertNotIn('@import', text)
             self.assertNotIn('fetch(', text)
+
+    def test_page_script_matches_the_markup(self):
+        html = (ROOT / 'docs/demo/index.html').read_text(encoding='utf-8')
+        script = (ROOT / 'docs/demo/app.js').read_text(encoding='utf-8')
+        ids = set(re.findall(r'\bid="([\w-]+)"', html))
+        for name in set(re.findall(r"\$\('([\w-]+)'\)", script)):
+            with self.subTest(id=name):
+                self.assertIn(name, ids)
+        # Every translated label has a Chinese and an English text.
+        for key in set(re.findall(r'data-i18n(?:-html)?="(\w+)"', html)):
+            with self.subTest(key=key):
+                self.assertEqual(len(re.findall(r'\b%s: ' % key, script)), 2)
 
     def test_data_js_is_up_to_date_with_a_fresh_render(self):
         if os.environ.get('ASMR_REAL_ASSETS') != '1':
