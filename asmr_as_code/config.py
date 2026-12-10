@@ -57,8 +57,9 @@ def validate_server(settings):
             raise ValueError(key + ' must be finite and positive')
     if settings['daily_chars'] < 0:
         raise ValueError('daily_chars cannot be negative')
-    if engine.CFG['main_voice'] not in settings['voices'] or settings['partner_voice'] not in settings['voices']:
-        raise ValueError('main_voice and partner_voice must name configured voices')
+    # The second voice is optional: without it, only its two-voice commands are refused.
+    if engine.CFG['main_voice'] not in settings['voices']:
+        raise ValueError('main_voice must name a configured voice')
     state = Path(settings['state_dir']).resolve()
     hls = Path(settings['hls']).resolve()
     catalog = Path(settings['catalog']).resolve()

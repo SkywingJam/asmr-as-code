@@ -48,7 +48,7 @@ python -m asmr_as_code.server --config examples/config.json
 假实现返回一段 0.6 秒静音 WAV，供自动检查使用。使用假实现的合成素材场景里，人声位置只有静音；真实演示使用预生成 WAV。
 
 Fish 只从当前进程环境读取 `FISH_API_KEY`。声线 ID 必须由配置传入，不提供内置 ID。
-`main` 和 `partner` 两个声音都要配置（服务启动时检查）；只用一个声音时，`partner` 可以填和 `main` 相同的 `reference_id`。用 drama-3 实测过：开场和插入的两句都现场生成，44.1 kHz 单声道，用量按字符记进状态目录的 `usage.json`。
+只用一个声音时，`voices` 里只配 `main` 就行；这时双人部分（`open` 带 `duo: true`、用第二个声音说话或操作）会返回 400，写明要先配置第二个声音。用 drama-3 实测过：开场和插入的两句都现场生成，44.1 kHz 单声道，用量按字符记进状态目录的 `usage.json`。
 
 ```json
 {

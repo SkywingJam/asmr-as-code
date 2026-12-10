@@ -196,6 +196,8 @@ class Server:
                 raise ValueError('没有这个音效：%s（用 tools 看有哪些）' % cmd.get('tool'))
             plan = None
             if cmd.get('duo') is True:
+                if self.args.partner_voice not in self.voices:
+                    raise ValueError('双人场次要先在 voices 里配置第二个声音（%s）' % self.args.partner_voice)
                 ear = cmd['side'] if cmd.get('side') in ('L', 'R') else random.choice('LR')
                 e.setup_pair(ear, self.args.partner_voice)
                 if not e.pair_tool_ok(cmd.get('tool')):
@@ -663,7 +665,7 @@ class Server:
                     lines.append((c['say']['voice'], c['say'].get('side')))
         bad = [v for v, _ in lines if not isinstance(v, str) or v not in self.voices]
         if bad:
-            raise ValueError('不认识的声线：%s（有 %s）' % ('、'.join(sorted({json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v for v in bad})), '、'.join(self.voices)))
+            raise ValueError('没有配置这个声音：%s（voices 里有 %s）' % ('、'.join(sorted({json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v for v in bad})), '、'.join(self.voices)))
         pair = self.engine is not None and self.engine.pair is not None and (cmd.get('op') != 'open')
         if not pair and any((eng.other_voice({'voice': v}) and ear not in ('L', 'R') for v, ear in lines)):
             raise ValueError('%s的话要写在哪只耳朵（L 或 R）' % '、'.join(sorted({v for v, ear in lines if eng.other_voice({'voice': v}) and ear not in ('L', 'R')})))

@@ -165,5 +165,47 @@ class CommandTests(unittest.TestCase):
                     self.assertTrue(item['ready'].wait(10))
 
 
+class SingleVoiceTests(unittest.TestCase):
+    """With only the main voice configured, the server starts and refuses just the two-voice commands."""
+
+    @classmethod
+    def setUpClass(cls):
+        OUT.mkdir(exist_ok=True)
+        cls.folder = tempfile.TemporaryDirectory(prefix='single-voice-', dir=OUT)
+        cls.root = Path(cls.folder.name)
+        cls.catalog = generate(cls.root / 'audio')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def setUp(self):
+        from asmr_as_code.config import validate_server
+        args = arguments(['--catalog', str(self.catalog), '--state-dir', str(self.root / self._testMethodName), '--port', '0'])
+        args.voices = {'main': {}}
+        validate_server(vars(args))
+        self.server = Server(args)
+
+    def test_two_voice_commands_are_refused(self):
+        with self.assertRaisesRegex(ValueError, '第二个声音'):
+            self.server.command({'op': 'open', 'tool': 'keyboard', 'side': 'L', 'duo': True})
+        self.assertEqual(self.server.state, 'off')
+        self.server.engine = engine.Engine(str(self.catalog), tts=self.server.tts)
+        self.server.state, self.server.live_since = 'live', time.time()
+        for cmd in ({'op': 'say', 'text': 'hi', 'voice': 'partner', 'side': 'R'},
+                    {'op': 'stop', 'who': 'partner'},
+                    {'op': 'seq', 'steps': [{'op': 'stop'}, {'op': 'say', 'text': 'hi', 'voice': 'partner', 'side': 'R'}]}):
+            with self.subTest(cmd=cmd):
+                with self.assertRaisesRegex(ValueError, 'partner'):
+                    self.server.command(cmd)
+        self.assertFalse(self.server.engine.queue)
+
+    def test_one_voice_session_still_runs(self):
+        self.server.engine = engine.Engine(str(self.catalog), tts=self.server.tts)
+        self.server.state, self.server.live_since = 'live', time.time()
+        out = self.server.command({'op': 'say', 'text': 'hi', 'mode': 'insert'})
+        self.assertTrue(out.get('ok', True))
+
+
 if __name__ == '__main__':
     unittest.main()
