@@ -1,0 +1,20 @@
+name: Idea or request / 想法或需求
+description: A new command, TTS provider, tool or asset / 新命令、TTS、工具或素材
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do? / 想做到什么？
+      description: The situation and what is missing today. / 什么场景、现在缺什么。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work / 可以怎么做
+  - type: textarea
+    id: assets
+    attributes:
+      label: Assets and licences / 素材和许可
+      description: For new assets, the source and licence (must allow redistribution). / 新素材请写来源和许可（要允许公开转发）。

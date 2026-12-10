@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue / 安全问题
+    url: https://github.com/SkywingJam/asmr-as-code/security/advisories/new
+    about: Report privately, not as a public issue. / 请私密报告，不要开公开 issue。

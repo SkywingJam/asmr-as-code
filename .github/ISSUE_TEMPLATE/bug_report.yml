@@ -1,0 +1,28 @@
+name: Bug report / 报告 bug
+description: Something doesn't work as documented / 和文档说的不一样
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 发生了什么
+      description: What you ran, what you saw, what you expected. / 运行了什么、看到了什么、期望是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and config / 命令和配置
+      description: The command line and config JSON. Remove API keys and voice IDs. / 命令行和配置 JSON，去掉 key 和声音 ID。
+      render: shell
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 日志
+      description: Related lines from the server output or `state_dir`. / 服务输出或 `state_dir` 里相关的几行。
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment / 环境
+      description: OS, Python version, ffmpeg version, commit. / 系统、Python 版本、ffmpeg 版本、提交号。
