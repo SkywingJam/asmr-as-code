@@ -19,6 +19,8 @@ Listen with headphones: [Chinese demo](docs/media/demo.zh.m4a) (Kokoro's `zf_xia
 
 **Demo page**: [skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) plays a demo while showing which ear each sound is on, the timeline and the scene command that is running. In a local clone, open `docs/demo/index.html` straight in a browser (its data comes from `python -m tools.build_demo_page`).
 
+**Video**: [on Bilibili, BV1drCEzuE6L](https://www.bilibili.com/video/BV1drCEzuE6L/) (Chinese, about 2:45): the scene file, lines cut in, an AI agent at the controls, and why it sounds close to your ear. The character art and the narrator's voice in it are not part of this repository; credits are in the video description.
+
 They come from two scenes in `examples/`, using the assets in this repo (sound clips from MTO KN and voice lines made with Kokoro-82M). To render one yourself:
 
 ```sh

@@ -13,6 +13,7 @@
     zh: {
       tagline: '用 JSON 编排 ASMR，实时混音，HLS 推流',
       phones: '请戴耳机',
+      video: '视频介绍（B 站）',
       intro: '一场 90 秒 ASMR 的回放。整场由一份编排 JSON 决定：几秒换什么工具、在哪只耳朵、什么时候说话。音频由引擎离线渲染，头部、时间线和高亮的那条命令都跟着音频走。',
       stageTitle: '声音在哪',
       headDesc: '俯视的头部：哪只耳朵有音效，哪边发光；人声是耳边的光点，换边时沿脸前的弧线移过去；吐气时那只耳朵外有几缕气流。',
@@ -39,6 +40,7 @@
     en: {
       tagline: 'ASMR as code: JSON orchestration, live mixing, HLS streaming',
       phones: 'Wear headphones',
+      video: 'Video intro (Bilibili, Chinese)',
       intro: 'A 90-second ASMR session, played back. One scene JSON decides all of it: which tool at which second, on which ear, and when to speak. The engine rendered the audio offline; the head, the timeline and the highlighted command follow the audio.',
       stageTitle: 'Where the sound is',
       headDesc: 'Head seen from above: an ear glows while a sound plays there; the voice is a light by the ear and travels along the arc in front of the face when it changes sides; a breath shows as a few puffs by that ear.',

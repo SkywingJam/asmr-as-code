@@ -90,6 +90,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .brand { margin: 0; font: 600 16px/1.2 var(--mono); }
 .brand a { text-decoration: none; }
 .tagline { color: var(--ink-3); font-size: 12.5px; }
+.video-link { margin-left: auto; font-size: 12.5px; }
 
 /* Three columns: scene JSON | head | timeline. The stage comes first in the source for phones. */
 .app {

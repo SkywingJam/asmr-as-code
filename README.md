@@ -19,6 +19,8 @@
 
 **演示页**：[skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) 一边播放，一边看声音在哪只耳朵、时间线和正在执行的那条编排命令；本地 clone 之后直接用浏览器打开 `docs/demo/index.html` 也能看（数据由 `python -m tools.build_demo_page` 生成）。
 
+**视频介绍**：[B 站 BV1drCEzuE6L](https://www.bilibili.com/video/BV1drCEzuE6L/)，约 2 分 45 秒，讲编排、插话、AI agent 现场操控和为什么听着像在耳边（视频里的角色立绘和 Claude 的配音素材不在本仓库，署名见视频简介）。
+
 它们来自 `examples/` 里的两份编排，用仓库自带的素材（MTO KN 的音效片段 + Kokoro-82M 生成的人声）。自己渲染：
 
 ```sh
