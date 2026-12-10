@@ -114,3 +114,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 还没验证的：长时间运行。
 
 以后可能做：演示页（混音板 + 时间线）、浏览器里的 Kokoro、KU100 数据集自带的耳机补偿选项。
+
+## AI 致谢
+
+这个项目离不开 AI 的帮助：在人的方向和审核下，由 Claude 和 ChatGPT（Codex）协助开发。演示人声由 Kokoro-82M 生成。

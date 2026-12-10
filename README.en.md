@@ -114,3 +114,7 @@ Working: offline rendering, live streaming, queue and insert, tool and side chan
 Not yet verified: long runs.
 
 Maybe later: a demo page (mixing desk + timeline), Kokoro in the browser, and the headphone compensation filters that ship with the KU100 dataset as an option.
+
+## AI Acknowledgements
+
+This project would not have been possible without the help of AI. It was developed with assistance from Claude and ChatGPT (Codex), with human direction and review. The demo voices were generated with Kokoro-82M.
