@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import collections
+from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
@@ -13,19 +14,26 @@ import traceback
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-from . import mix, peq
+from . import levels, mix, peq, stroke
 SR = 48000
 ARC_MODEL = 'ir:ku100-D-near'
 ARC_U = {'L': -90.0, 'C': 0.0, 'R': 90.0}  # where each side sits on the arc table (C: straight in front)
 CFG = {'bed_fade_in_ms': 120,
  'bed_fade_out_ms': 200,
  'bed_lufs': -28.0,
+ 'span_cache': 'off',
+ 'async_bed': False,
+ 'stage_transitions': False,
+ 'bed_levels': None,
  'voice_offset': -1.5,
  'duck_db': 6.0,
  'voice_fade_in_ms': 120,
+ 'yield_auto': False,
  'gap_before': 0.5,
  'gap_after': 0.6,
  'search_s': 4.0,
+ 'dynamic_stroke_end': False,
+ 'protect_double': False,
  'onset_search_s': 10.0,
  'line_gap_s': 0.8,
  'trim_min_db': -15.0,
@@ -270,9 +278,32 @@ def lift_tail(x, sr, s=1.0, ratio=0.6, max_db=9.0, gate_db=24.0, under_db=3.0):
 def log(msg):
     print(time.strftime('%H:%M:%S'), msg, flush=True)
 
+class SpanCache:
+    """Per-engine LRU. Cache raw decoded windows, never a playback cursor or gain."""
+    def __init__(self):
+        self.entries = collections.OrderedDict()
+        self.lock = threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            if key in self.entries:
+                self.entries.move_to_end(key)
+                return self.entries[key]
+        return None, None
+
+    def put(self, key, data, lufs):
+        with self.lock:
+            if data is not None:
+                data.flags.writeable = False
+            self.entries[key] = (data, lufs)
+            self.entries.move_to_end(key)
+            while len(self.entries) > (4 if data is not None else 64):
+                self.entries.popitem(last=False)
+
+
 class Span:
 
-    def __init__(self, source, span_i, start_s=None, ear=None, extra_db=0.0, level=False):
+    def __init__(self, source, span_i, start_s=None, ear=None, extra_db=0.0, level=False, cache=None, table=None):
         self.source, self.span_i = (source, span_i)
         sp = source['spans'][span_i]
         self.path = os.path.join(ROOT, source['file'])
@@ -286,10 +317,18 @@ class Span:
         self.loading = False
         s = self.t0 if start_s is None else min(max(self.t0, start_s), max(self.t0, self.t1 - 20))
         self.base = int((s - self.t0) * SR)
-        self.data = self._decode(self.base, 60)
+        mode = CFG['span_cache']
+        key = None
+        data = measured = None
+        if cache is not None and mode in ('lufs', 'pcm') and not level:
+            st = os.stat(self.path)
+            key = (mode, self.path, st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns,
+                   self.t0, self.t1, self.base, self.side, self.one_ear_of_two, CFG['far_cap_db'])
+            data, measured = cache.get(key)
+        self.data = data if data is not None else self._decode(self.base, 60)
         self.staggered = False
         self.curve = None
-        l = None
+        l = measured
         if level and self.one_ear_of_two:
             try:
                 env = span_envelope(self.path, self.t0, self.t1)
@@ -299,9 +338,15 @@ class Span:
             except Exception as ex:
                 log('level curve: %s' % ex)
                 self.curve = None
+        if l is None and table and self.n_total - self.base > 3 * SR:
+            l = levels.lookup(table, source, span_i, self.base, CFG)
+            if l is not None and key is not None:
+                cache.put(key, self.data if mode == 'pcm' else None, l)
         if l is None:
             ref = self.data[:SR * 30].astype(np.float64)
             _, l = mix.to_lufs(ref, CFG['bed_lufs']) if len(ref) > SR * 3 else (None, CFG['bed_lufs'])
+            if key is not None and np.isfinite(l):
+                cache.put(key, self.data if mode == 'pcm' else None, l if len(self.data) > SR * 3 else None)
         self.gain = 10 ** ((CFG['bed_lufs'] - l + sp.get('bed_db', source.get('bed_db', 0)) + extra_db) / 20)
         self.fade_in = max(source.get('fade_in_ms', 0), CFG['bed_fade_in_ms']) / 1000.0
 
@@ -461,6 +506,11 @@ class Engine:
         self.held_until = 0
         self.released_at = -10 ** 12
         self.qlock = threading.Lock()
+        self.span_cache = SpanCache()
+        self.levels = levels.read(CFG['bed_levels'])
+        self.loader = ThreadPoolExecutor(max_workers=1, thread_name_prefix='bed') if CFG['async_bed'] is True else None
+        self.stage = bool(self.loader and CFG['stage_transitions'] is True)
+        self.reserved = None
         self.positions = {}
         self.history = collections.deque(maxlen=40)
         self.now_playing = None
@@ -536,7 +586,22 @@ class Engine:
     def _pair_bed_db(self):
         return CFG['pair_bed_db'] if self.pair else 0.0
 
+    def reserve_opening(self, cmd):
+        # Keep this outside the live queue even if the stream pulls silent blocks.
+        self.reserved = self._submit(cmd, reserve=True)
+        self._prime(self.reserved)
+
+    def discard(self):
+        self.reserved = None
+        if self.loader:
+            self.loader.shutdown(wait=False, cancel_futures=True)
+
     def submit(self, cmd):
+        if self.reserved and self.reserved['cmd'] is cmd:
+            with self.qlock:
+                opening, self.reserved = self.reserved, None
+                self.queue.append(opening)
+            return opening['id']
         r = self._submit(cmd)
         return r if isinstance(r, str) else r['id']
 
@@ -594,7 +659,36 @@ class Engine:
             return self.t < a['end']
         return any((x is a for x in self.inserts))
 
-    def _submit(self, cmd, after=None, checked=False):
+    def _supersede(self, cmd, partner):
+        """Called with qlock held. Explicit sequences always retain their order."""
+        op = cmd['op']
+        if cmd.get('auto') or op not in ('bed', 'side', 'swap', 'stop'):
+            return False
+        stop_first = False
+        for pending in list(self.queue):
+            if pending['sequence']:
+                continue
+            old = pending['cmd']
+            loading = pending.get('loading')
+            # A priority stop can arrive between submit and the first mixer tick.
+            if loading is None and not (self.stage and op == 'stop' and cmd.get('now')
+                                        and old['op'] in ('bed', 'side', 'swap')):
+                continue
+            if self.pair and op == 'stop' and not old.get('auto'):
+                skip = pending.setdefault('skip', set())
+                skip.add('partner' if partner else 'main')
+                stop_first = not partner
+                if not skip.issuperset(pending.get('group', ('main', 'partner'))):
+                    continue
+            elif (op == 'stop' and not cmd.get('now') and not old.get('auto')
+                  and not (self.stage and pending['line']) and loading.done()):
+                continue  # Preserve a ready manual bed for a natural stop.
+            if loading is not None:
+                loading.cancel()
+            self.queue.remove(pending)
+        return stop_first
+
+    def _submit(self, cmd, after=None, checked=False, reserve=False):
         if not checked:
             self._check(cmd, self.duo_ahead() or bool(other_voice(self._line_of(cmd))))
         op = cmd.get('op')
@@ -623,8 +717,10 @@ class Engine:
             self.recent_lines.append({'id': item['id'], 'who': self.line_who(line), 'text': line.get('text') or '', 'said': False})
         if op == 'say' and cmd.get('fresh'):
             self._quiet_talk(keep_unsaid=False, who=self.line_who(line) if self.pair else None)
+        item['sequence'] = checked
         with self.qlock:
-            if cmd.get('close'):
+            stop_first = self.loader and not checked and self._supersede(cmd, partner)
+            if cmd.get('close') or reserve:
                 pass
             elif lane_op:
                 item['lane'] = 'partner'
@@ -633,7 +729,7 @@ class Engine:
                 self.inserts.append(item)
             elif op == 'talk':
                 self.talk.append(item)
-            elif cmd.get('now'):
+            elif stop_first or cmd.get('now'):
                 self.queue.appendleft(item)
             else:
                 self.queue.append(item)
@@ -743,7 +839,15 @@ class Engine:
         live = [c for c in self.clips if c.stop_at is None and c.owner is None]
         return live[-1] if live else None
 
-    def _pick_span(self, tool, side, ear=None, owner=None, at=None):
+    def warm_tail(self, tool, side):
+        """Call before playback, outside the mixer lock. No random draws or queued commands."""
+        if CFG['span_cache'] in ('lufs', 'pcm') and not self.pair:
+            for src, si in self._spans_for(tool, side):
+                sp = src['spans'][si]
+                if sp['end'] - sp['start'] <= 40:
+                    Span(src, si, sp['end'], cache=self.span_cache)
+
+    def _choose(self, tool, side, owner=None, at=None, group=False):
         cands = self._spans_for(tool, side)
         if not cands:
             return None
@@ -753,9 +857,18 @@ class Engine:
         if resume_at is not None and resume_at > sp['end'] - 30:
             resume_at = None
         start_s = resume_at if resume_at is not None else sp['start'] + random.uniform(0, max(0, (sp['end'] - sp['start']) * 0.5))
+        if group:
+            return src, si, start_s, False
         start_s, staggered = self._apart(src, si, start_s, owner, self.t if at is None else at)
+        return src, si, start_s, staggered
+
+    def _pick_span(self, tool, side, ear=None, owner=None, at=None):
+        selected = self._choose(tool, side, owner, at)
+        if not selected:
+            return None
+        src, si, start_s, staggered = selected
         level = bool(self.pair) and self.catalog['tools'].get(tool, {}).get('pair_level') == 'sounding'
-        span = Span(src, si, start_s, ear=ear, extra_db=self._pair_bed_db(), level=level)
+        span = Span(src, si, start_s, ear=ear, extra_db=self._pair_bed_db(), level=level, cache=self.span_cache)
         span.staggered = staggered
         return (src, si, span)
 
@@ -763,10 +876,10 @@ class Engine:
     def _pos_key(src, si, owner):
         return (src['id'], si) if owner is None else (src['id'], si, owner)
 
-    def _apart(self, src, si, start_s, owner, at):
+    def _apart(self, src, si, start_s, owner, at, peer=None):
         if not self.pair:
             return (start_s, False)
-        other = self._current() if owner else self._lane_clip()
+        other = peer or (self._current() if owner else self._lane_clip())
         if other is None or other.span.source['id'] != src['id'] or other.span.span_i != si:
             return (start_s, False)
         sp, gap = (src['spans'][si], CFG['pair_apart_s'])
@@ -818,13 +931,13 @@ class Engine:
         c = self.plane and self.plane.get('clip')
         return c if c is not None and c.stop_at is None else None
 
-    def _start_lane(self, tool, ear, at):
-        got = self._pick_span(tool, ear, ear=ear, owner='partner', at=at)
+    def _start_lane(self, tool, ear, at, prepared=None):
+        got = prepared[0] if prepared else self._pick_span(tool, ear, ear=ear, owner='partner', at=at)
         if not got:
             self._note('partner: no span for %s/%s' % (tool, ear))
             return None
         src, si, span = got
-        on = self._onset(span)
+        on = prepared[1] if prepared else self._onset(span)
         clip = BedClip(span, at, span.base + on, span.fade_in)
         clip.owner = 'partner'
         self.clips.append(clip)
@@ -906,9 +1019,12 @@ class Engine:
         main, partner = (self.pair['main'], self.pair['partner'])
         old = self.pair['ears'][main]
         new_main, new_partner = (other_ear(old), old)
-        cur, stop = self._stop_main()
+        parts, skip = item.get('parts', {}), item.get('skip', ())
+        cur, stop = (None, self.t) if 'main' in skip else self._stop_main(self._planned(item, self._current()))
         lane_was = self.plane['tool'] if not self.plane['paused'] else None
-        pstop = self._stop_lane() if lane_was else stop
+        if 'partner' in skip:
+            lane_was = None
+        pstop = self._stop_lane(self._planned(item, self._lane_clip())) if lane_was else stop
         nxt = max(stop, pstop)
         voice, v0, moving, dest = (None if item['error'] else item['voice'], None, False, None)
         if voice is not None:
@@ -930,12 +1046,12 @@ class Engine:
         self.pair['ears'] = {main: new_main, partner: new_partner}
         self.pair['swaps'] += 1
         self._note('swap: %s now %s, %s now %s' % (main, new_main, partner, new_partner))
-        if not self.paused and self._last:
-            self._start_main(self._last[0], new_main, b0)
+        if not self.paused and self._last and 'main' not in skip:
+            self._start_main(self._last[0], new_main, b0, parts.get('main'))
         elif self._stopped:
             self._stopped = dict(self._stopped, side=new_main)
         if lane_was:
-            self._start_lane(lane_was, new_partner, b0 + int(0.3 * SR))
+            self._start_lane(lane_was, new_partner, b0 + int(0.3 * SR), parts.get('partner'))
         self.busy_until = b0
 
     @staticmethod
@@ -946,26 +1062,26 @@ class Engine:
             return heard_at if heard_at in ('L', 'R', 'C') else bed_was
         return 'C' if heard_at == 'C' else bed_was
 
-    def _stop_main(self):
+    def _stop_main(self, at=None):
         cur = self._current()
         if cur is not None and cur.mix_start > self.t:
             self.clips.remove(cur)
             ringing = [c for c in self.clips if c.owner is None and c.stop_at is not None and (c.stop_at + c.fade_out > self.t)]
             cur = max(ringing, key=lambda c: c.stop_at) if ringing else None
             return (cur, cur.stop_at if cur else self.t + int(0.2 * SR))
-        stop = self._stop_point(cur) if cur else self.t + int(0.2 * SR)
+        stop = at if at is not None else self._stop_point(cur) if cur else self.t + int(0.2 * SR)
         if cur:
             cur.stop_at = stop
             self.positions[self._pos_key(cur.span.source, cur.span.span_i, None)] = cur.span.t0 + cur.src_index(stop) / SR
         return (cur, stop)
 
-    def _start_main(self, tool, ear, b0):
-        got = self._pick_span(tool, ear, ear=ear, at=b0)
+    def _start_main(self, tool, ear, b0, prepared=None):
+        got = prepared[0] if prepared else self._pick_span(tool, ear, ear=ear, at=b0)
         if not got:
             self._note('no span for %s/%s' % (tool, ear))
             return None
         src, si, span = got
-        on = self._onset(span)
+        on = prepared[1] if prepared else self._onset(span)
         clip = BedClip(span, b0, span.base + on, span.fade_in)
         self.clips.append(clip)
         self.paused = False
@@ -977,9 +1093,10 @@ class Engine:
 
     def _run_pair_bed(self, item):
         tool = item['cmd']['tool']
-        cur, stop = self._stop_main()
+        parts, skip = item.get('parts', {}), item.get('skip', ())
+        cur, stop = (None, self.t) if 'main' in skip else self._stop_main(self._planned(item, self._current()))
         had_lane = self._lane_clip() is not None
-        nxt = max(stop, self._stop_lane())
+        nxt = stop if 'partner' in skip else max(stop, self._stop_lane(self._planned(item, self._lane_clip())))
         voice = None if item['error'] or item['voice'] is None else self._at_ear(item)
         if voice is not None:
             v0 = max(nxt + int(CFG['gap_before'] * SR), self.voice_end + int(CFG['line_gap_s'] * SR))
@@ -988,10 +1105,11 @@ class Engine:
         b0 = nxt + int(CFG['gap_after'] * SR) if cur or had_lane or voice is not None else nxt
         if voice is None and self.voice_end > nxt:
             b0 = max(b0, self.voice_end + int(CFG['gap_after'] * SR))
-        if self._start_main(tool, self.ear_of(self.pair['main']), b0) is None:
+        if 'main' not in skip and self._start_main(tool, self.ear_of(self.pair['main']), b0, parts.get('main')) is None:
             return
         self.busy_until = b0
-        self._start_lane(tool, self.ear_of(self.plane['who']), b0 + int(0.3 * SR))
+        if 'partner' not in skip:
+            self._start_lane(tool, self.ear_of(self.plane['who']), b0 + int(0.3 * SR), parts.get('partner'))
 
     def _note(self, msg):
         self.history.append('%s %s' % (time.strftime('%H:%M:%S'), msg))
@@ -1008,6 +1126,134 @@ class Engine:
         self.voice_end = max(self.voice_end, start + len(voice))
         self._spoke(start, voice, item)
         return start
+
+    def _load_bed(self, src, si, start_s):
+        identity = levels.stamp(src['file'])
+        span = Span(src, si, start_s, cache=self.span_cache, table=self.levels)
+        return (src, si, span), self._onset(span), identity
+
+    def _prime(self, item):
+        cmd = item['cmd']
+        op = cmd['op']
+        if 'loading' in item or cmd.get('auto') or op not in ('bed', 'side', 'swap'):
+            return
+        if self.pair:
+            ear = self.ear_of(self.pair['main'])
+            if item.get('swap'):
+                ear = other_ear(ear)
+                main = self._last[0] if self._last and not self.paused else None
+                partner = self.plane['tool'] if not self.plane['paused'] else None
+            else:
+                main = partner = cmd['tool']
+            group = {}
+            skip = item.setdefault('skip', set())
+            for lane, tool, side in [('main', main, ear), ('partner', partner, other_ear(ear))]:
+                if not tool or lane in skip:
+                    continue
+                owner = None if lane == 'main' else 'partner'
+                choice = self._choose(tool, side, owner, group=True)
+                if not choice:
+                    raise ValueError('missing lane ' + lane)
+                group[lane] = (choice[:3], side, self.catalog['tools'][tool].get('pair_level') == 'sounding')
+            item['group'] = group
+            item['loading'] = self.loader.submit(self._load_group, group)
+            return
+        # Leave the ordinary and automatic single-bed paths with the original loader.
+        if not item['line'] and self.t and op == 'bed' and item is not self.reserved:
+            return
+        side = cmd.get('side')
+        now = self.now_playing or {}
+        if op == 'side':
+            if not now or self.paused:
+                return
+            tool = now['tool']
+            side = side or {'L': 'R', 'R': 'L'}.get(now['side'])
+        else:
+            tool = cmd['tool']
+            if side == 'keep':
+                here = now.get('side')
+                side = here if here in ('L', 'R') and self._spans_for(tool, here) else None
+        cur = self._current()
+        if cur and cur.span.tool == tool and cur.span.n_total >= 30 * SR and side in (None, cur.span.side):
+            return  # position for a long same-ear resume is known only at the actual stop
+        choice = self._choose(tool, side)
+        if choice:
+            item['loading'] = self.loader.submit(self._load_bed, *choice[:3])
+
+    def _load_group(self, group):
+        parts, peer = {}, None
+        for lane, ((src, si, start), ear, level) in group.items():
+            stamp = levels.stamp(src['file'])
+            stagger = False
+            if peer:
+                start, stagger = self._apart(src, si, start, 'partner', int(0.3 * SR), peer=peer)
+            table = self.levels if not level and src['spans'][si]['side'] != 'both' else None
+            span = Span(src, si, start, ear=ear, extra_db=self._pair_bed_db(), level=level,
+                        cache=self.span_cache, table=table)
+            span.staggered = stagger
+            on = self._onset(span)
+            parts[lane] = (src, si, span), on, stamp
+            peer = BedClip(span, 0, span.base + on, span.fade_in)
+        return parts
+
+    @staticmethod
+    def _planned(item, clip):
+        return item.get('cuts', {}).get(clip)
+
+    def _poll_bed(self, item):
+        if self.stage:
+            self._prime(item)
+            if 'group' in item:
+                if 'cuts' not in item:
+                    item['cuts'] = {c: self._stop_point(c) for c in (self._current(), self._lane_clip())
+                                    if c and c.mix_start <= self.t}
+                if not item['loading'].done():
+                    return False
+                parts = item['loading'].result()
+                for got, on, identity in parts.values():
+                    if levels.stamp(got[0]['file']) != identity:
+                        raise RuntimeError('lane changed during preparation')
+                item['cuts'] = {c: at for c, at in item['cuts'].items() if at >= self.t}
+                item['parts'] = parts
+                return True
+        # Called by the mixer at dispatch. Only the mixer chooses random offsets or edits clips.
+        cmd = item['cmd']
+        if 'loading' not in item:
+            if self.pair or not self.t or cmd['op'] != 'bed' or item['line']:
+                return True
+            cur = self._current()
+            if cmd.get('auto') and 'continuing' not in item:
+                return True
+            if cur and (cur.mix_start > self.t or self.catalog['tools'].get(cur.span.tool, {}).get('mouth')):
+                return True
+            # A long same-tool span can resume from the position saved by this very switch.
+            if cur and cur.span.tool == cmd['tool'] and cur.span.n_total >= 30 * SR:
+                return True
+            side = cmd.get('side')
+            if side == 'keep':
+                old_side = (self.now_playing or {}).get('side')
+                side = old_side if old_side in ('L', 'R') and self._spans_for(cmd['tool'], old_side) else None
+            choice = self._choose(cmd['tool'], side)
+            if not choice:
+                return True
+            item['loading'] = self.loader.submit(self._load_bed, *choice[:3])
+        if 'release' not in item:
+            cur = self._current()
+            if cur and cur.mix_start <= self.t:
+                # Compute a tentative boundary without fading the playing clip.
+                fade = cur.fade_out
+                try:
+                    at = self._stop_point(cur, cmd)
+                    item['release'] = (cur, at, cur.fade_out)
+                finally:
+                    cur.fade_out = fade
+        if not item['loading'].done():
+            return False
+        got, onset, identity = item['loading'].result()
+        if levels.stamp(got[0]['file']) != identity:
+            raise RuntimeError('bed file changed while preparing')
+        item['prepared'] = got, onset
+        return True
 
     def _process(self):
         with self.qlock:
@@ -1030,6 +1276,8 @@ class Engine:
                 if not self.pqueue or not self.pqueue[0]['ready'].is_set():
                     break
                 it = self.pqueue.popleft()
+                if self._obsolete(it, self._lane_clip(), self.pqueue):
+                    continue
             try:
                 self._run_partner(it)
             except Exception:
@@ -1042,8 +1290,27 @@ class Engine:
                 if not self.queue:
                     return
                 item = self.queue[0]
-                if not item['ready'].is_set() or (self.t < self.busy_until and (not item['cmd'].get('now'))) or self._waits(item):
+                if self._obsolete(item, self._current(), self.queue):
+                    self.queue.popleft()
+                    continue
+                busy = self.t < self.busy_until and not item['cmd'].get('now')
+                if busy and CFG['yield_auto'] and item['cmd']['op'] in ('stop', 'bed'):
+                    cur = self._current()
+                    if getattr(cur, 'continuation', False) and cur.mix_start == self.busy_until:
+                        busy = False
+                if busy or self._waits(item):
                     return
+                try:
+                    if not item['ready'].is_set():
+                        if self.stage:
+                            self._prime(item)
+                        return
+                    if self.loader and not self._poll_bed(item):
+                        return
+                except Exception as exc:
+                    self.queue.popleft()
+                    self._note('bed preparation dropped: %s' % exc)
+                    continue
                 self.queue.popleft()
             try:
                 self._run(item)
@@ -1274,7 +1541,15 @@ class Engine:
         if gone:
             self._note('talk: %d left unsaid (the action changed)' % gone)
 
-    def _stop_point(self, clip):
+    def _stop_point(self, clip, cmd=None):
+        if (CFG['dynamic_stroke_end'] is True and cmd and not self.pair and not cmd.get('auto')
+                and (cmd['op'] == 'stop' or (cmd['op'] == 'bed' and cmd['tool'] != clip.span.tool))
+                and not self.catalog['tools'].get(clip.span.tool, {}).get('mouth')
+                and CFG['search_s'] == 4 and CFG['bed_fade_out_ms'] == 200
+                and clip.span.n_total - clip.src_index(self.t) >= 4 * SR):
+            # This window includes the 200 ms lead. Only this outgoing clip changes.
+            delay, clip.fade_out = stroke.dynamic_end(clip.upcoming(self.t, 4 * SR), protect_double=CFG['protect_double'])
+            return self.t + delay
         start = self.t + int(0.2 * SR)
         n = int(CFG['search_s'] * SR)
         x = clip.upcoming(start, n)
@@ -1336,7 +1611,12 @@ class Engine:
             stop = cur.stop_at if cur else self.t + int(0.2 * SR)
             self._note('switch before the last one started: it is called off')
         else:
-            stop = self._stop_point(cur) if cur else self.t + int(0.2 * SR)
+            plan = item.get('release')
+            if plan and cur is plan[0] and self.t <= plan[1]:
+                _, stop, cur.fade_out = plan
+            else:
+                # Never install an elapsed fade. The old clip kept playing until ready.
+                stop = self._stop_point(cur, cmd) if cur else self.t + int(0.2 * SR)
             if cur:
                 cur.stop_at = stop
                 self.positions[self._pos_key(cur.span.source, cur.span.span_i, None)] = cur.span.t0 + cur.src_index(stop) / SR
@@ -1365,14 +1645,15 @@ class Engine:
             self.busy_until = nxt
             self._note('side: resume target %s/%s' % (tool, side))
             return
-        got = self._pick_span(tool, side, ear=side if self.pair else None, at=nxt)
+        prepared = item.get('prepared')
+        got = prepared[0] if prepared else self._pick_span(tool, side, ear=side if self.pair else None, at=nxt)
         if not got:
             self._note('no span for %s/%s' % (tool, side))
             return
         src, si, span = got
         sp = src['spans'][si]
         here = span.side
-        on = self._onset(span)
+        on = prepared[1] if prepared else self._onset(span)
         b0 = nxt + int(CFG['gap_after'] * SR) if cur or voice is not None else nxt
         was = cur.span.side if cur else (self._stopped or {}).get('side')
         variants = item.get('variants') or {}
@@ -1392,6 +1673,7 @@ class Engine:
             b0 = max(b0, v0 + int(CFG['switch_move_s'] * SR))
             self._note('moving to %s for %.1fs from +%.2fs' % (dest, CFG['switch_move_s'], (v0 - self.t) / SR))
         self.clips.append(BedClip(span, b0, span.base + on, span.fade_in))
+        self.clips[-1].continuation = bool(cmd.get('auto'))
         self.paused = False
         self.now_playing = {'tool': sp['tool'], 'side': here, 'source': src['id'], 'at': round(span.t0 + (span.base + on) / SR, 1)}
         self._last = (tool, side)
@@ -1401,18 +1683,40 @@ class Engine:
     _last = None
     _stopped = None
 
+    def _obsolete(self, item, current, pending):
+        if 'continuing' not in item:
+            return False
+        previous = item['continuing']
+        # An uncancelled continuation may finish loading just after natural EOF.
+        ended = ('loading' in item and current is None and not self.paused
+                 and previous.stop_at is None and previous.done(self.t))
+        return ((previous is not current and not ended) or
+                any(i['cmd']['op'] in ('stop', 'bed', 'swap', 'side') and
+                    not i['cmd'].get('auto') for i in pending))
+
+    def _continue_clip(self, clip, cmd):
+        if CFG['yield_auto']:
+            # Leave a short clip available for user actions until its last second.
+            if self.t < clip.mix_start:
+                return
+            if clip.span.n_total - clip.src_i0 < 8 * SR and clip.span.n_total - clip.src_index(self.t) > SR:
+                return
+        self._note(('partner ' if clip.owner else '') + 'span ending, moving on')
+        if CFG['yield_auto']:
+            self._submit(cmd)['continuing'] = clip
+        else:
+            self.submit(cmd)
+
     def _auto_continue(self):
         lane = self._lane_clip()
         if lane is not None and (not self.pqueue) and (lane.span.n_total - lane.src_index(self.t) < 8 * SR):
-            self._note('partner span ending, moving on')
-            self.submit({'op': 'bed', 'tool': lane.span.tool, 'who': self.plane['who'], 'auto': True})
+            self._continue_clip(lane, {'op': 'bed', 'tool': lane.span.tool, 'who': self.plane['who'], 'auto': True})
         cur = self._current()
         if not cur or self.queue:
             return
         left = cur.span.n_total - cur.src_index(self.t)
         if left < 8 * SR:
-            self._note('span ending, moving on')
-            self.submit({'op': 'bed', 'tool': cur.span.tool, 'side': cur.span.side if cur.span.side != 'both' else None, 'auto': True})
+            self._continue_clip(cur, {'op': 'bed', 'tool': cur.span.tool, 'side': cur.span.side if cur.span.side != 'both' else None, 'auto': True})
 
     def step(self, n):
         self._process()

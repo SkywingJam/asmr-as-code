@@ -85,7 +85,7 @@ Kokoro 是可选依赖 `asmr-as-code[kokoro]`。没有安装时会清楚报错�
 ## 引擎配置
 
 `engine` 支持 `asmr_as_code.engine.CFG` 中的所有键，嵌套字典按键覆盖。
-该文件中的 `CFG` 是完整默认值列表，以下按用途列出键。
+直接调用引擎和离线渲染采用 `CFG` 的默认值。实时服务另有以下默认设置，可在 `engine` 中逐项覆盖。
 
 | 配置键 | 默认值或用途 |
 |---|---|
@@ -93,6 +93,13 @@ Kokoro 是可选依赖 `asmr-as-code[kokoro]`。没有安装时会清楚报错�
 | `bed_fade_in_ms`、`bed_fade_out_ms`、`voice_fade_in_ms` | `120`、`200`、`120` 毫秒 |
 | `gap_before`、`gap_after`、`line_gap_s` | `0.5`、`0.6`、`0.8` 秒 |
 | `search_s`、`onset_search_s` | 动作结束与新段起音搜索窗口，`4`、`10` 秒 |
+| `dynamic_stroke_end` | 实时默认 `true`，离线默认 `false`。单轨停下和换工具时选择收笔时刻和淡出长度 |
+| `protect_double` | 默认 `false`。动态收笔时，若有两段明显长停顿，降低动作中间短低谷的优先级。可能让连续两笔一起播完 |
+| `async_bed` | 实时默认 `true`。单个后台线程预备音效。离线渲染始终同步加载 |
+| `stage_transitions` | 实时默认 `true`，依赖 `async_bed`。提前准备开场、双轨和带台词的切换 |
+| `yield_auto` | 实时默认 `true`。自动续播给手动操作让路 |
+| `span_cache` | 实时默认 `pcm`，离线默认 `off`。每场最多缓存四个解码窗口。设为 `lufs` 只缓存响度 |
+| `bed_levels` | 实时默认读取清单旁的 `<清单文件名去掉扩展名>.levels.json`。显式路径相对配置文件，`null` 关闭 |
 | `trim_min_db`、`trim_max_db` | 音量调整边界，`-15`、`3` dB |
 | `voice_model` | `ir:ku100-D-near`；也支持 `near`、`ku100` 和 `ir:<内置响应名>` |
 | `far_cap_db` | `-30` dB，`null` 关闭 |
@@ -109,6 +116,30 @@ Kokoro 是可选依赖 `asmr-as-code[kokoro]`。没有安装时会清楚报错�
 | `mouth_breath` | 呼吸周期检测、等待和下一口起点参数，详见 `CFG` 字典 |
 | `pair_together` | 双轨呼吸间歇同步的次数、保持、淡变与阈值参数，详见 `CFG` 字典 |
 | `tail_lift` | 默认 `null`；可按 `engine.TAIL_LIFT` 设置句尾轻音补偿 |
+
+## 实时切换与响度索引
+
+`open` 收到第一件工具和开场台词就开始准备。听众进入并等过 `OPENING_PAUSE_S` 后才允许播放。双轨手动换工具或换边会等两边准备好再交接，保留第二轨晚 300 毫秒进入的安排。切换带有台词时，还会等语音准备结束。等待期间旧声继续播放。如果准备好时已经错过收笔点，引擎会重新选点。
+
+新手动指令可以取代仍在加载的切换，明确写进 `seq` 的步骤保留顺序。双轨只停一边时，另一边仍可完成切换。自动续播、同耳长素材续接和暂停后恢复仍有同步加载路径。
+
+下列命令为 3 秒以上、最长 40 秒的素材预先测量响度。运行一次即可。更换素材后重新执行，下一场会读入新索引。第二个参数可指定输出路径，默认写到清单旁的 `catalog.mtokn.levels.json`。索引按本机文件身份匹配，无需分发。
+
+```sh
+python -m asmr_as_code.index_beds examples/catalog.mtokn.json
+```
+
+索引对不同起点的响度做插值。文件身份、时间范围、声道或远耳上限不匹配时回退到逐次测量。双轨拆分同一份双耳录音时会分别测量。需要恢复原有实时行为时，将以下设置合并到配置文件并重启服务。
+
+```json
+{"engine": {"async_bed": false, "stage_transitions": false, "yield_auto": false, "dynamic_stroke_end": false, "span_cache": "off", "bed_levels": null}}
+```
+
+### 动态收笔
+
+单轨的 `stop` 和换到不同工具的 `bed` 从命令实际执行时刻预读 4 秒。最早 200 ms 后开始淡出。遇到明确的晚停顿时，淡出中点最晚可到 3.8 秒。换耳边界淡出 60 ms，普通边界 80 ms，没有明确边界时从 200 ms 开始淡出 220 ms。新工具沿用原起音搜索，间隔和续播位置仍从淡出开始时刻算。
+
+`now` 仍按原规则优先出队。双轨、自动续播、同工具、`side`、口部工具和旧片剩余不足 4 秒时沿用原算法。若 `search_s` 或 `bed_fade_out_ms` 与默认值不同，也沿用原算法。
 
 `timing` 可覆盖服务中的时间和节奏常量，键使用源码中的大写名称，例如：
 

@@ -19,10 +19,19 @@ def merge(base, patch):
     return base
 
 def apply_engine(settings=None, base=None):
+    cfg = merge(copy.deepcopy(ENGINE_DEFAULTS), settings or {})
+    for key in ('async_bed', 'stage_transitions', 'dynamic_stroke_end', 'protect_double', 'yield_auto'):
+        if not isinstance(cfg[key], bool):
+            raise ValueError(key + ' must be true or false')
+    if cfg['span_cache'] not in ('off', 'pcm', 'lufs'):
+        raise ValueError('span_cache must be off, pcm or lufs')
+    for key in ('peq', 'bed_levels'):
+        if cfg[key] is not None:
+            if not isinstance(cfg[key], str) or not cfg[key]:
+                raise ValueError(key + ' must be a path or null')
+            cfg[key] = str(Path(base or '.').resolve() / cfg[key])
     engine.CFG.clear()
-    engine.CFG.update(merge(copy.deepcopy(ENGINE_DEFAULTS), settings or {}))
-    if engine.CFG['peq']:
-        engine.CFG['peq'] = str(Path(base or '.').resolve() / engine.CFG['peq'])
+    engine.CFG.update(cfg)
     return engine.CFG
 
 def read_config(path=None):

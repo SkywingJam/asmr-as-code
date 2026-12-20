@@ -209,12 +209,19 @@ class Server:
                 e.set_pace('lively' if mode == 'day' else pair_pace(plan, 0.0, 0.0))
             if not e._spans_for(first['tool'], first['side'], duo=e.duo or bool(eng.other_voice(line))):
                 raise ValueError('没有这个音效或这只耳朵：%s %s（用 tools 看有哪些%s）' % (first['tool'], first['side'] or '', '' if e.duo or eng.other_voice(line) or (not e._spans_for(first['tool'], first['side'], duo=True)) else '；这个只在双人场次用，open 加 duo'))
-            if line and line.get('text') and self.tts:
+            opening = dict(first, say=line) if line else first
+            if e.stage:
+                try:
+                    e.reserve_opening(opening)
+                except Exception:
+                    e.discard()
+                    raise
+            elif line and line.get('text') and self.tts:
                 threading.Thread(target=self._warm, args=(line['text'], eng.other_voice(line)), daemon=True).start()
             self.session_id += 1
             e.trim_db, e.trim_gain = (self.session_trim, 10 ** (self.session_trim / 20))
             self.engine = e
-            self.opening = dict(first, say=line) if line else first
+            self.opening = opening
             self.pending_talk = []
             self.state = 'ready'
             self.opened_at = time.time()
@@ -233,6 +240,7 @@ class Server:
             eng.log("stream won't start for a session\n" + traceback.format_exc())
             with self.lock:
                 if self.session_id == sid and self.state == 'ready':
+                    e.discard()
                     self.engine = self.opening = None
                     self.pending_talk = []
                     self.state = 'off'
@@ -281,6 +289,8 @@ class Server:
         with self.lock:
             if self.state == 'off' or (sid is not None and sid != self.session_id):
                 return
+            if self.engine:
+                self.engine.discard()
             self.engine = None
             self.opening = None
             self.state = 'off'
@@ -873,7 +883,13 @@ def arguments(argv=None):
     args.state_dir = os.path.abspath(args.state_dir)
     args.hls = os.path.abspath(args.hls or os.path.join(args.state_dir, 'hls'))
     args.public_url = args.public_url or 'http://127.0.0.1:%d/' % args.port
-    apply_engine(data.get('engine'), base)
+    # Live playback can overlap decode with outgoing audio. Offline renderers
+    # advance faster than the wall clock and keep synchronous loading.
+    live = dict(async_bed=True, stage_transitions=True, yield_auto=True,
+                dynamic_stroke_end=True, span_cache='pcm',
+                bed_levels=str(eng.levels.default_path(args.catalog)))
+    live.update(data.get('engine', {}))
+    apply_engine(live, base)
     timing = data.get('timing', {})
     allowed = {k for k, v in globals().items() if k.isupper() and isinstance(v, (int, float)) and (k not in ('SR', 'BLOCK', 'ASMR_DAILY_CHARS'))}
     for key, value in timing.items():

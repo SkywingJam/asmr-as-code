@@ -56,7 +56,13 @@ python -m unittest discover           # 测试只用合成素材，不需要音�
 python -m asmr_as_code.simulate examples/scene.en.json examples/out/demo.en.wav
 ```
 
-**实时推流**：起服务，发命令，用浏览器打开返回的链接听。
+**实时推流**默认提前准备开场和下一件工具，双轨和带台词的切换也会用到。首次使用或换过素材后，可以先运行一次下面的命令，生成本机的响度索引。没有索引时仍能播放，但可能要多等一次收笔。
+
+```sh
+python -m asmr_as_code.index_beds examples/catalog.mtokn.json
+```
+
+启动服务后，在另一个终端发命令，用浏览器打开返回的链接。开关与回退方法见[配置说明](docs/configuration.md#实时切换与响度索引)。
 
 ```sh
 python -m asmr_as_code.server --catalog examples/catalog.mtokn.json --port 8000
@@ -113,7 +119,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 ## 现状
 
-能跑通的：离线渲染、实时推流、排队和插入、换工具和换边、两个声音、HRIR、PEQ，58 项自动测试（两项要用真实素材渲染整场演示，设 `ASMR_REAL_ASSETS=1` 才跑）。CI 在 Python 3.9 和 3.12 上跑，3.12 那次连这两项一起跑。实时推流时用 Kokoro（英文和中文）和 Fish Audio 现场合成人声也都试过。
+项目有 97 项自动测试，覆盖离线渲染、实时推流、排队和插入、换工具和换边、双轨、HRIR 与 PEQ。CI 在 Python 3.9 和 3.12 上运行。3.12 还会设置 `ASMR_REAL_ASSETS=1`，执行其中两项使用真实素材的完整演示检查。项目也曾用 Kokoro（英文和中文）与 Fish Audio 在推流时现场合成人声。
 
 还没验证的：长时间运行。
 

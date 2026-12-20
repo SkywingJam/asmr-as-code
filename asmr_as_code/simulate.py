@@ -20,13 +20,11 @@ def render(scene_path, output, catalog=None, config=None, stems=None, timeline=N
         scene = json.load(source)
     root = Path(scene_path).resolve().parent
     scene_engine = copy.deepcopy(scene.get('engine', {}))
-    if scene_engine.get('peq'):
-        scene_engine['peq'] = str(root / scene_engine['peq'])
-    config_engine = copy.deepcopy(data.get('engine', {}))
-    if config_engine.get('peq'):
-        config_engine['peq'] = str(base / config_engine['peq'])
     apply_engine(scene_engine, root)
-    apply_engine(merge(copy.deepcopy(engine.CFG), config_engine), base)
+    settings_engine = merge(copy.deepcopy(engine.CFG), data.get('engine', {}))
+    # The next block may be rendered before a background worker has even started.
+    settings_engine['async_bed'] = False
+    apply_engine(settings_engine, base)
     duration = float(scene['duration'])
     if not math.isfinite(duration) or duration <= 0:
         raise ValueError('duration must be finite and positive')

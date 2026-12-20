@@ -56,7 +56,13 @@ python -m unittest discover           # tests use synthetic sounds only, no audi
 python -m asmr_as_code.simulate examples/scene.en.json examples/out/demo.en.wav
 ```
 
-**Stream live:** start the server, send commands, and open the returned link in a browser.
+**Live streaming** prepares the opening and upcoming tools in the background, including two-lane switches and changes with a spoken line. Run this optional command once per machine and again after replacing audio. Without an index, playback may have to wait for the next stroke boundary.
+
+```sh
+python -m asmr_as_code.index_beds examples/catalog.mtokn.json
+```
+
+Start the server, send commands from another terminal and open the returned link in a browser. See [configuration](docs/configuration.md#实时切换与响度索引) for settings and fallback options.
 
 ```sh
 python -m asmr_as_code.server --catalog examples/catalog.mtokn.json --port 8000
@@ -113,7 +119,7 @@ The code is under the [MIT License](LICENSE). **The MIT License does not cover t
 
 ## Status
 
-Working: offline rendering, live streaming, queue and insert, tool and side changes, two voices, HRIRs, PEQ, and 58 automated tests (two render the full demos from the real assets and run only with `ASMR_REAL_ASSETS=1`). CI runs them on Python 3.9 and 3.12, the two real-asset ones on 3.12. Live streaming with lines synthesised on the fly by Kokoro (English and Chinese) and by Fish Audio has been tried.
+The 97 automated tests cover offline rendering, live streaming, queueing and inserts, tool and side changes, paired lanes, HRIRs and PEQ. CI runs on Python 3.9 and 3.12. The 3.12 job also sets `ASMR_REAL_ASSETS=1` to include the two checks that render full demos from real assets. Earlier live sessions used Kokoro (English and Chinese) and Fish Audio for speech synthesis.
 
 Not yet verified: long runs.
 

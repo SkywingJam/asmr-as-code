@@ -8,3 +8,6 @@ dist/
 examples/out/
 .env
 *.part
+
+# Machine-local loudness measurements
+examples/*.levels.json
