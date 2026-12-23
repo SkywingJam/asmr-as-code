@@ -168,12 +168,30 @@ p {
   cursor: none;
   user-select: none;
   -webkit-user-select: none;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .before #stage {
   cursor: pointer;
 }
+/* Phones: hides the text that scrolls under the cat */
+#cover {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--band, 0);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(var(--desk) calc(100% - 26px), #d3dedd00);
+  transition: opacity 0.12s linear;
+  will-change: opacity;
+}
 #lcd {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 3;
   pointer-events: none;
   line-height: 1;
@@ -460,7 +478,12 @@ body:not(.before) #go {
   height: 44px;
   margin: -22px;
   z-index: 1;
+  will-change: transform;
   pointer-events: none;
+}
+/* On screen rather than on the page, so that it stays still while the page scrolls under it */
+#ball.held {
+  position: fixed;
 }
 #ball::before {
   content: "";

@@ -162,7 +162,20 @@
       [W / 2 - OFF * s2, y2, s2],
     ];
   }
+  /* Scroll-linked values go only to the elements that use them, and only when they change: on the root they would restyle the whole page */
+  const heroEl = $('.hero'),
+    barEl = $('.bar'),
+    endEl = $('#end'),
+    coverEl = $('#cover'),
+    kept = new Map();
+  function put(el, key, v) {
+    const m = kept.get(el) || kept.set(el, {}).get(el);
+    if (m[key] === v) return;
+    m[key] = v;
+    el.style.setProperty(key, v);
+  }
   let P3 = null,
+    movedAt = -1e9, // when the cat last changed place
     mouse = null,
     rolled = -9; // Eyes: look at whichever moved last, the mouse or the yarn
   addEventListener(
@@ -177,42 +190,87 @@
   document.documentElement.addEventListener('mouseleave', () => {
     mouse = null;
   });
-  function place(force) {
+  /* While Safari's address bar slides away, iPhones report the scroll position only every 100 ms (WKWebViewIOS.mm, "to save power").
+     roll.est fills the gaps from the last speed; on touch screens the cat then follows it on a spring, so it glides instead of stepping */
+  const roll = { y: -1, v: 0, t: 0, est: 0 },
+    glide = { a: 0, av: 0, b: 0, bv: 0 };
+  function guess() {
+    const y = Math.max(0, scrollY),
+      t = performance.now() / 1000,
+      age = t - roll.t;
+    if (y !== roll.y) {
+      const d = y - roll.y;
+      // the first report after a rest comes at once, so it holds one frame of movement; a long jump is a link, not a finger
+      roll.v = roll.y < 0 || (age > 0.25 && Math.abs(d) > 90) ? 0 : d / (age > 0.25 ? 0.017 : Math.max(age, 0.008));
+      roll.y = roll.est = y;
+      roll.t = t;
+    } else roll.est = age < 0.13 ? Math.max(0, y + roll.v * 0.15 * (1 - Math.exp(-age / 0.15))) : y;
+    return roll.est;
+  }
+  /* Moves glide.a or glide.b towards its goal; false once it has arrived */
+  function chase(k, to, dt) {
+    const v = k + 'v',
+      off = to - glide[k];
+    if (!dt || !touchy || calm || (Math.abs(off) < 0.0008 && Math.abs(glide[v]) < 0.02)) {
+      glide[k] = to;
+      glide[v] = 0;
+      return off !== 0;
+    }
+    glide[v] += (off * 400 - glide[v] * 40) * dt;
+    glide[k] += glide[v] * dt;
+    return true;
+  }
+  function place(force, dt = 0) {
     const w = cv.clientWidth,
       h = cv.clientHeight,
-      sy = Math.max(0, scrollY);
+      sy = guess();
     if (!w) return;
     if (force || w !== W || h !== H) {
       W = w;
       H = h;
       dpr = Math.min(2, devicePixelRatio || 1);
-      cv.width = W * dpr;
-      cv.height = H * dpr;
+      const cw = Math.floor(W * dpr),
+        ch = Math.floor(H * dpr);
+      if (cv.width !== cw || cv.height !== ch) {
+        cv.width = cw;
+        cv.height = ch;
+      }
       measure();
       P3 = poses();
       scrollY0 = -1;
     }
-    if (sy === scrollY0) return;
-    if (scrollY0 >= 0) rolled = now;
-    scrollY0 = sy;
-    const a = ease(sy / (box.hero * 0.82)),
-      ey = box.end - sy,
+    const ey = box.end - sy,
       from = box.two ? box.view * 0.5 : box.band * 1.05,
-      b = ease(1 - ey / from),
+      goalA = ease(sy / (box.hero * 0.82)),
+      fresh = scrollY0 < 0,
+      going = [chase('a', goalA, fresh ? 0 : dt), chase('b', ease(1 - ey / from), fresh ? 0 : dt)].includes(true);
+    if (sy === scrollY0 && !going) return;
+    if (!fresh && sy !== scrollY0) rolled = now;
+    scrollY0 = sy;
+    const { a, b } = glide,
       mix = i => lerp(lerp(P3[0][i], P3[1][i], a), P3[2][i], b);
     pose = { a, b };
+    const was = [cx, oy, S];
     cx = mix(0);
     oy = mix(1);
     S = mix(2);
+    if (was[0] !== cx || was[1] !== oy || was[2] !== S) movedAt = performance.now();
     night = b;
-    box.cover = box.two ? 0 : ease((a - 0.45) / 0.4) * ease((ey - box.band * 1.02) / (box.band * 0.35));
-    cv.style.clipPath = a < 0.6 || b > 0.4 ? '' : box.two ? `inset(0 ${Math.max(0, W - cx - 262 * S)}px 0 0)` : `inset(0 0 ${H - box.band}px 0)`;
-    const root = document.documentElement.style;
-    root.setProperty('--a', a.toFixed(3));
-    root.setProperty('--b', b.toFixed(3));
+    box.cover = box.two ? 0 : ease((goalA - 0.45) / 0.4) * ease((ey - box.band * 1.02) / (box.band * 0.35));
+    clip =
+      a < 0.6 || b > 0.4
+        ? ''
+        : box.two
+          ? `inset(0 ${Math.max(0, W - cx - 262 * S)}px 0 0)`
+          : `inset(0 0 ${Math.max(0, H - Math.max(box.band, oy + (TALL + 12) * S))}px 0)`;
+    put(coverEl, 'opacity', box.cover.toFixed(3));
+    put(heroEl, '--a', Math.min(a, 0.42).toFixed(3));
+    put(barEl, '--a', Math.max(a, 0.85).toFixed(3));
+    put(barEl, '--b', Math.min(b, 0.13).toFixed(3));
+    put(endEl, '--b', b.toFixed(3));
     body.classList.toggle('low', a > 0.5);
     body.classList.toggle('night', b > 0.5);
-    root.setProperty('--deskY', P3[0][1] + DESK * P3[0][2] + 'px');
+    put(heroEl, '--deskY', P3[0][1] + DESK * P3[0][2] + 'px');
     label();
     wake();
   }
@@ -427,6 +485,7 @@
     E.hy = lerp(E.hy, c.y, 0.08);
   }
   const where = e => {
+    if (shifted()) return [e.clientX, e.clientY]; // the canvas itself is moved and scaled now, the page is not
     const b = cv.getBoundingClientRect();
     return [e.clientX - b.left, e.clientY - b.top];
   };
@@ -483,8 +542,7 @@
     'touchstart',
     e => {
       if (!A.isPlaying() || !e.cancelable) return;
-      const b = cv.getBoundingClientRect(),
-        hit = [...e.changedTouches].some(t => onCat(t.clientX - b.left, t.clientY - b.top));
+      const hit = [...e.changedTouches].some(t => onCat(...where(t)));
       if (hit || (hands.size && rubbing)) e.preventDefault();
     },
     { passive: false },
@@ -725,19 +783,19 @@
     sent = '';
   const wide = s => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 1.67 : 1), 0);
   function label() {
+    if (!said) return;
     const el = $('#lcd'),
       flat = box.view < 480 && pose.a < 0.5,
       lw = flat ? 250 : Math.min(620, (box.two && pose.a > 0.5 && pose.b < 0.5 ? Math.min(W, 1280) * 0.47 : W) - 24),
       rows = said.split('\n'),
       n = Math.max(30, ...rows.map(wide)),
       mid = cx + OFF * S;
-    Object.assign(el.style, {
-      width: lw + 'px',
-      left: flat ? '14px' : clamp(mid - lw / 2, 12, Math.max(12, W - lw - 12)) + 'px',
-      top: flat ? box.hero - box.tray - 34 + 'px' : oy + (TALL + (pose.a > 0.5 && !box.two ? -6 : 6)) * S + 'px',
-      textAlign: flat ? 'left' : 'center',
-    });
-    el.style.setProperty('--lcd', clamp((lw - 4) / n / 0.605, 7.5, rows.length > 1 ? 14 : 16) + 'px');
+    const x = flat ? 14 : clamp(mid - lw / 2, 12, Math.max(12, W - lw - 12)),
+      y = flat ? box.hero - box.tray - 34 : oy + (TALL + (pose.a > 0.5 && !box.two ? -6 : 6)) * S;
+    put(el, 'width', lw + 'px');
+    put(el, 'text-align', flat ? 'left' : 'center');
+    put(el, '--lcd', clamp((lw - 4) / n / 0.605, 7.5, rows.length > 1 ? 14 : 16) + 'px');
+    put(el, 'transform', `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
   }
   function cmd(s) {
     sent = s || '';
@@ -920,9 +978,49 @@
     if (e || any) wake();
   }
   const ticks = [];
+  /* Drawing the cat is the expensive part of a frame. On touch screens, while scrolling moves it, the last drawing is only moved
+     and scaled, which costs next to nothing, and renewed now and then: rarely on a phone where drawing makes frames late */
+  let at = [0, 0, 1], // the place [x, y, scale] of the last drawing
+    clip = '',
+    drawn = -1e9,
+    skipped = 0,
+    raf = 0,
+    painted = false,
+    cost = 16; // how long a frame with a drawing takes on this device
+  const shifted = () => at[0] !== cx || at[1] !== oy || at[2] !== S;
+  function paint(t, sliding) {
+    at = sliding ? (P3[0][2] >= P3[2][2] ? P3[0] : P3[2]) : [cx, oy, S]; // large, so that it stays sharp while it grows
+    drawn = t;
+    skipped = 0;
+    painted = true;
+    const k = at[2] / S;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (at[0] - cx * k), dpr * (at[1] - oy * k));
+    g.lineCap = g.lineJoin = 'round';
+    cat.draw();
+    if (night > 0.02) {
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = `rgba(34,40,70,${night * 0.4})`;
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.restore();
+    }
+    hands.forEach(h => {
+      const k = (h.auto ? h.tool : tool) === 'finger_massage' && h.sx < cx ? -1 : 1; // thumbs point inwards on both sides
+      hold(h, h.sx, h.sy, k, h.a);
+      if (isBoth(h)) hold(h, 2 * cx - h.sx, h.sy, -k, -h.a);
+    });
+    cat.raised();
+  }
   function frame(t) {
     requestAnimationFrame(frame);
-    place();
+    const gap = t - raf;
+    if (painted) cost = lerp(cost, Math.min(gap, 120), 0.3);
+    painted = false;
+    raf = t;
+    place(false, Math.min(0.034, gap / 1000));
     if (t > hot && t - last < (calm ? 110 : 31)) return;
     const dt = Math.min(0.034, (t - last) / 1000 || 0.016);
     last = t;
@@ -935,32 +1033,17 @@
     }
     lcd();
     bubble();
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    g.lineCap = g.lineJoin = 'round';
-    if (box.cover > 0) {
-      const b = box.band,
-        q = g.createLinearGradient(0, b - 26, 0, b);
-      q.addColorStop(0, '#d3dedd');
-      q.addColorStop(1, '#d3dedd00');
-      g.globalAlpha = box.cover;
-      g.fillStyle = q;
-      g.fillRect(0, 0, W, b);
-      g.globalAlpha = 1;
-    }
-    cat.draw();
-    if (night > 0.02) {
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = `rgba(34,40,70,${night * 0.4})`;
-      g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'source-over';
-    }
-    hands.forEach(h => {
-      const k = (h.auto ? h.tool : tool) === 'finger_massage' && h.sx < cx ? -1 : 1; // thumbs point inwards on both sides
-      hold(h, h.sx, h.sy, k, h.a);
-      if (isBoth(h)) hold(h, 2 * cx - h.sx, h.sy, -k, -h.a);
-    });
-    cat.raised();
+    const sliding = touchy && !rubbing && t - movedAt < 120,
+      rolling = sliding || (touchy && !rubbing && now - rolled < 0.15);
+    // [milliseconds, frames] between two drawings; counting frames too keeps a slow phone from drawing every time
+    const slow = cost > 23,
+      [ms, n] = !rolling ? [0, 0] : hands.size ? (slow ? [60, 2] : [30, 1]) : sliding ? [slow ? 700 : 100, 5] : [slow ? 150 : 48, 2];
+    if ((sliding ? S > at[2] * 1.12 : shifted()) || (t - drawn > ms && skipped >= n)) paint(t, sliding);
+    else skipped++;
+    const off = shifted(),
+      q = S / at[2];
+    put(cv, 'transform', off ? `translate(${(cx - at[0] * q).toFixed(2)}px,${(oy - at[1] * q).toFixed(2)}px) scale(${q.toFixed(4)})` : 'none');
+    put(cv, 'clip-path', off || !clip ? 'none' : clip);
   }
   window.STAGE = {
     perform,
@@ -974,6 +1057,7 @@
     calm,
     touchy,
     box,
+    roll,
     ticks,
     measure: () => place(true),
     get pose() {
@@ -1002,6 +1086,9 @@
     ears,
     cat,
     live,
+    get paint() {
+      return { at, cost, skipped, shifted: shifted() };
+    },
     get act() {
       return act;
     },
