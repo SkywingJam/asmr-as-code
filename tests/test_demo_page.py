@@ -72,7 +72,9 @@ class DemoPageDataTests(unittest.TestCase):
         page = ROOT / 'docs/demo'
         html = (page / 'index.html').read_text(encoding='utf-8')
         linked = re.findall(r'<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"', html)
-        names = [script or style for script, style in linked]
+        names, versions = zip(*((script or style).split('?v=') for script, style in linked))
+        # Browsers keep scripts and styles for hours: one shared version, raised with each change, keeps old and new from mixing.
+        self.assertEqual(1, len(set(versions)), versions)
         for name in ('data.js', 'story.js', 'style.css'):
             self.assertIn(name, names)
         for name in names:

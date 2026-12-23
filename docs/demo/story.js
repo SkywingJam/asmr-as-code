@@ -269,13 +269,14 @@
   /* ---------- Yarn and ball ---------- */
   const svg = $('#yarn'),
     ball = $('#ball'),
-    bs = ball.querySelector('svg'),
+    spin = ball.querySelector('svg'),
     STEP = 4,
     CHUNK = 480,
     TAIL = 90;
   let L = null,
     chunks = [];
-  let by = null,
+  let by = null, // the ball on the page, and
+    bs = null, // on the screen
     bx = 0,
     rx = 0,
     rot = 0,
@@ -370,7 +371,7 @@
   ST.ticks.push((dt, now) => {
     if (!L) return;
     if (demo) act(demo.time());
-    const sy = scrollY,
+    const sy = ST.roll.est,
       t = demo ? demo.time() : 0;
     let y =
       sy +
@@ -378,8 +379,15 @@
         lerp(lerp(L.ys / L.view, L.two ? 0.6 : 0.72, ease(sy / (box.hero * 0.8))), (L.ye - L.end) / L.view, ease((sy - L.end + L.view) / L.view));
     y = demo ? L.y0 + clamp(t, 0, D.duration) * L.pps : clamp(y, L.ys, L.ye);
     const old = by;
-    by = by == null || calm ? y : lerp(by, y, 1 - Math.exp(-dt * (demo ? 14 : 11)));
-    if (Math.abs(by - y) < 0.3) by = y;
+    if (demo) {
+      by = by == null || calm ? y : lerp(by, y, 1 - Math.exp(-dt * 14));
+      if (Math.abs(by - y) < 0.3) by = y;
+      bs = by - sy;
+    } else {
+      bs = bs == null || by == null || calm ? y - sy : lerp(bs, y - sy, 1 - Math.exp(-dt * 11));
+      if (Math.abs(bs - y + sy) < 0.3) bs = y - sy;
+      by = sy + bs;
+    }
     const to = curve(by);
     let x = to;
     if (old !== null && !calm) {
@@ -391,8 +399,9 @@
     const hop = !calm && sy < 8 && by < L.ys + 2 ? Math.sin(now * 1.7) * 7 * Math.max(0, Math.sin(now * 0.42)) : 0;
     if (old !== null) rot += ((by - old + x + hop - bx) / 21) * 57.3;
     bx = x + hop;
-    ball.style.transform = `translate(${bx}px,${by - L.top}px)`;
-    bs.style.transform = `rotate(${rot % 360}deg)`;
+    ball.classList.toggle('held', !demo);
+    ball.style.transform = `translate(${bx.toFixed(1)}px,${(demo ? by - L.top : bs).toFixed(1)}px)`;
+    spin.style.transform = `rotate(${rot % 360}deg)`;
     chunks.forEach(c => {
       const till = clamp(by, c.a, c.b),
         near = till > c.a && c.b > by - TAIL,
@@ -402,7 +411,7 @@
       const d = till > c.a ? draw(c.a, till, STEP, near) : '';
       c.p.forEach(e => e.setAttribute('d', d));
     });
-    ST.gaze = { sx: bx, sy: by - sy };
+    ST.gaze = { sx: bx, sy: bs };
     if (old !== by) ST.wake();
     if (demo && follow && performance.now() - touched > 3500) {
       // keep the ball on screen while playing, unless the reader has just scrolled
@@ -448,19 +457,25 @@
     };
   });
 
-  let rz = 0;
+  /* iPhones send a resize whenever the address bar slides away, right while the cat is moving. Rebuild only if the layout did change */
+  let rz = 0,
+    built = '';
+  const shape = () => [document.documentElement.clientWidth, $('#vh').offsetHeight, $('.hero').offsetHeight, $('.story').offsetHeight].join();
+  const build = () => {
+    ST.measure();
+    lay();
+    built = shape();
+  };
   const relay = () => {
     clearTimeout(rz);
     rz = setTimeout(() => {
-      ST.measure();
-      lay();
+      if (shape() !== built) build();
     }, 60);
   };
   new ResizeObserver(relay).observe($('.story'));
   addEventListener('resize', relay);
-  if (document.fonts) document.fonts.ready.then(relay);
-  ST.measure();
-  lay();
+  if (document.fonts) document.fonts.ready.then(build);
+  build();
   window.storyDebug = {
     sess,
     run,
