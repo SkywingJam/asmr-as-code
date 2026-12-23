@@ -313,6 +313,8 @@ window.EAR_KIT = function (e) {
     g.closePath();
   };
 
+  const hat = window.CAT_HAT && CAT_HAT(e, { P, H, path, pen, fill, grad, clamp, lerp, calm, LINE }); // hat.js, only around Christmas
+
   /* ---------- Drawing ---------- */
   /* Body: breathes and dents, but does not turn with the head */
   const body = (x, y, t = 0) => {
@@ -466,6 +468,7 @@ window.EAR_KIT = function (e) {
       pts(q, onHead);
       pen(2.5, i ? LINE : '#8a7b78');
     });
+    if (hat) hat.draw();
     two.forEach(k => ear(e.ears[k < 0 ? 'L' : 'R']));
     two.forEach(eye);
     nose();
@@ -841,6 +844,7 @@ window.EAR_KIT = function (e) {
     P.look[1] = near(P.look[1], held ? 0.05 : hy, dt, 11);
     P.wide = near(P.wide, h && !act ? 1 : G ? 0.75 : 0.35, dt, 4);
     if (Math.abs(P.yv) + Math.abs(P.pv) + Math.abs(P.svx) * 0.05 > 0.22) e.wake();
+    if (hat) hat.step(dt);
     purring(dt);
   }
 
@@ -927,6 +931,7 @@ window.EAR_KIT = function (e) {
     step,
     P,
     mood,
+    hat,
     lobe: (u, y) => clamp((y - 214) / 20, 0, 1) || (u < 14 || u > 126 ? 0.5 : 0),
     pull: d => ear01(d.x, d.y),
     face(X, Y) {
