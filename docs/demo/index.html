@@ -1,117 +1,177 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>asmr-as-code · demo</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="top">
-  <h1 class="brand"><a href="https://github.com/SkywingJam/asmr-as-code">asmr-as-code</a></h1>
-  <p class="tagline" data-i18n="tagline"></p>
-  <a class="video-link" href="https://www.bilibili.com/video/BV1drCEzuE6L/" target="_blank" rel="noopener" data-i18n="video"></a>
-</header>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>ASMR as Code</title>
+    <meta name="description" content="写一句命令，耳边就响一下。掏耳、毛刷、按摩和人声实时混好，送进耳机。" />
+    <script src="text.js"></script>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="before">
+    <i id="vh" aria-hidden="true"></i>
+    <nav class="bar">
+      <a class="name" href="#top">ASMR as Code</a><span class="gap"></span>
+      <button class="stop" type="button" data-i18n="stopAll">停止</button>
+      <label><span data-i18n="volume">音量</span><input id="vol" type="range" min="0" max="100" aria-label="音量" data-i18n-label="volume" /></label>
+      <a class="lang" href="?lang=en">EN</a>
+      <a href="https://github.com/SkywingJam/asmr-as-code" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <canvas
+      id="stage"
+      data-i18n-label="stageLabel"
+      aria-label="一只布偶猫。工具跟着你的手走，碰到哪只耳朵就是哪边响；往下滚，它会照着命令自己动"
+    ></canvas>
+    <div id="lcd" aria-hidden="true"><code></code></div>
+    <div id="say" aria-hidden="true"></div>
 
-<main class="app">
-  <!-- Middle column in the design; first in the source so phones show it first. -->
-  <section class="col stage" aria-labelledby="stage-title">
-    <h2 id="stage-title" class="visually-hidden" data-i18n="stageTitle"></h2>
-    <div class="controls">
-      <div class="transport">
-        <button type="button" id="play" class="play" aria-label="Play">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5v14l11-7z"/><path class="icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-        </button>
-        <input type="range" id="seek" min="0" max="90" step="0.05" value="0" aria-label="Seek">
-        <span class="clock" id="clock">0:00 / 1:30</span>
+    <header class="hero" id="top">
+      <div class="top">
+        <h1>ASMR as Code<sup>*</sup></h1>
+        <p id="hint" role="status"></p>
       </div>
-      <div class="options">
-        <div class="langs" role="group" aria-label="Demo language">
-          <button type="button" data-lang="zh" lang="zh-CN">中文</button>
-          <button type="button" data-lang="en" lang="en">English</button>
-        </div>
-        <p class="phones">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>
-          <span data-i18n="phones"></span>
+      <button id="go">戴好耳机，开始</button>
+      <button id="purr" aria-pressed="true">呼噜声：开</button>
+      <p class="foot" data-i18n="foot">*不要在现实中尝试喵，会被哈气的</p>
+      <div class="tray" role="group" aria-label="手上拿着" data-i18n-label="holding">
+        <div class="tools"></div>
+        <button id="both" aria-pressed="false"><canvas></canvas><span data-i18n="both">两边一起</span></button>
+      </div>
+      <a class="peek" href="#talk"><i class="spot"></i><span data-i18n="peek">往下滚，看它听谁的话</span></a>
+    </header>
+
+    <main class="story">
+      <svg id="yarn" aria-hidden="true"></svg>
+      <div id="ball" aria-hidden="true">
+        <svg viewBox="-24 -24 48 48">
+          <circle r="21" />
+          <path d="M-19,-8 C-8,-16 8,-16 19,-8 M-21,0 C-9,-8 9,-8 21,0 M-19,8 C-8,0 8,0 19,8 M-13,16 C-5,9 5,9 13,16" />
+          <path d="M-6,-20 C-14,-8 -14,6 -8,19 M2,-21 C-5,-9 -5,7 0,21 M10,-18 C5,-8 5,6 9,19" class="b" />
+        </svg>
+      </div>
+
+      <section id="talk">
+        <h2 data-i18n="talkH">不用手也行，说一声就好</h2>
+        <p data-i18n="talk1">在第一屏蹭它的时候，猫脚下那行小字会跟着变。那就是一句命令：用哪件工具，碰哪只耳朵，要不要说话。</p>
+        <p data-i18n="talk2">
+          倒过来也行：先给命令，声音自己响起来。你写、程序写、你的 AI 写，都行。音效和人声实时混好，送进耳机，这就是
+          <span class="nb">ASMR as Code</span>。
         </p>
+        <p class="ask" data-i18n="ask">试试，跟它说：</p>
+        <div class="phrases"></div>
+        <p class="tiny" id="wait" role="status" data-i18n="canned">这几句是提前排好的。接上你的 AI，它听懂后自己写命令。</p>
+      </section>
+
+      <section id="care">
+        <h2 data-i18n="careH">它知道轻重</h2>
+        <h3 data-i18n="care1h">做完这一下，再换</h3>
+        <p data-i18n="care1">换耳朵、换工具，都不会半路掐断。等它收尾，停一停，再从新的第一下开始。</p>
+        <h3 data-i18n="care2h">一说话，手就放轻</h3>
+        <p data-i18n="care2">人声挑个安静的空当进来，工具的声音自己压低，说完再回来。</p>
+        <h3 data-i18n="care3h">话是贴着耳朵说的</h3>
+        <p data-i18n="care3">左边，右边，也能站到你正前面。</p>
+        <div class="ways">
+          <button data-w="L" data-i18n="wayL">左耳</button><button data-w="C" data-i18n="wayC">正前面</button
+          ><button data-w="R" data-i18n="wayR">右耳</button>
+        </div>
+        <h3 data-i18n="care4h">两个声音也行</h3>
+        <p data-i18n="care4">各守一只耳朵，轮流说话。</p>
+      </section>
+
+      <section id="show">
+        <h2 data-i18n="showH">九十秒，七句命令</h2>
+        <p data-i18n="show1">这一整段是引擎自己做完的，没有人动手。毛线往哪边晃，就是哪只耳朵在响。</p>
+        <p class="play"><button id="play">从头放</button><span class="tiny" data-i18n="pickLine">点哪一句，就从哪一句放起</span></p>
+        <div id="line">
+          <b class="l" data-i18n="left">左耳</b><b class="r" data-i18n="right">右耳</b>
+          <ol></ol>
+        </div>
+      </section>
+
+      <section id="take">
+        <h2 data-i18n="takeH">带它回去</h2>
+        <p data-i18n="take1">电脑上要先有 Python 3.9 以上和 ffmpeg。</p>
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="step1">请进门</h3>
+            <pre><code>git clone https://github.com/SkywingJam/asmr-as-code.git
+cd asmr-as-code
+python -m pip install -e .</code></pre>
+          </li>
+          <li>
+            <h3 data-i18n="step2">让它待命</h3>
+            <pre><code>python -m asmr_as_code.server \
+  --catalog examples/catalog.mtokn.json --port 8000</code></pre>
+          </li>
+          <li>
+            <h3 data-i18n="step3">交给你的 AI</h3>
+            <p data-i18n="skill">仓库里备好了 skill，就是写给 AI 看的用法。Claude Code 这样装，Codex 放进它的 skill 目录。</p>
+            <pre><code>mkdir -p ~/.claude/skills
+cp -r skills/asmr ~/.claude/skills/</code></pre>
+            <p data-i18n="then">
+              然后跟它说“想听掏耳朵”。它挑好工具，把链接发给你。你点开听，它再接着换边、陪你说两句。不接语音合成就只有音效，想有人声，Kokoro 和 Fish
+              Audio 都有接法。
+            </p>
+          </li>
+        </ol>
+        <p data-i18n="file">不想开服务，也可以把整场写进一个文件，直接导成音频：</p>
+        <pre><code data-i18n="render">python -m asmr_as_code.simulate \
+  examples/scene.zh.json demo.wav</code></pre>
+        <p class="links">
+          <a href="https://github.com/SkywingJam/asmr-as-code" target="_blank" rel="noopener" data-i18n="repo">看代码和文档</a
+          ><a href="https://www.bilibili.com/video/BV1drCEzuE6L" target="_blank" rel="noopener" data-i18n="video">看视频介绍，不到三分钟</a>
+        </p>
+      </section>
+    </main>
+
+    <footer id="end">
+      <h2 data-i18n="endH">嘘，它睡着了</h2>
+      <div class="bye">
+        <a href="#top" data-i18n="back">回去再摸摸它</a>
+        <details>
+          <summary data-i18n="sources">声音从哪来</summary>
+          <div id="credits" data-i18n="credits">
+            <p>
+              掏耳、毛刷、按摩和吐气来自 YouTube 频道
+              <a href="https://www.youtube.com/@jojokeiosu" target="_blank" rel="noopener">MTO KN</a
+              >，按作者说明使用，只剪了首尾、转了格式、调了音量。商用或单独转发请先联系作者。
+            </p>
+            <p>
+              说话的声音由
+              <a href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener">Kokoro-82M</a>（Apache-2.0）提前合成。人声的方位用 TH
+              Köln 的
+              <a href="https://zenodo.org/records/4297951" target="_blank" rel="noopener">KU100 近场 HRIR</a>（Arend、Neidhardt、Pörschmann）和
+              <a href="https://doi.org/10.14279/depositonce-8487" target="_blank" rel="noopener">HUTUBS</a> 耳廓数据（Brinkmann 等）算出，均为
+              <a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY 4.0</a
+              >，这里取了其中一部分位置并对齐了响度。
+            </p>
+            <p>
+              呼噜声是真猫录的，<a href="https://freesound.org/s/717866/" target="_blank" rel="noopener">TRP</a>，CC0。字体是<a
+                href="https://github.com/Warren2060/ChillRound"
+                target="_blank"
+                rel="noopener"
+                >寒蝉圆体</a
+              >，OFL 1.1。
+            </p>
+            <p>
+              九十秒那段是引擎渲染的原样。用手蹭的时候，声音跟着手快手慢走、耳朵里外听着不一样、摸脸闷闷的，还有呼噜，是这页自己加的；左边的吹气用的是右边那条，左右对调了一下。
+            </p>
+            <p>项目代码是 MIT License，不包括上面这些素材。</p>
+          </div>
+        </details>
       </div>
-    </div>
-
-    <div class="head-wrap">
-      <svg class="head" id="head" viewBox="20 40 360 300" role="img" aria-labelledby="head-desc">
-        <desc id="head-desc" data-i18n="headDesc"></desc>
-        <defs>
-          <radialGradient id="g-L"><stop offset="0" stop-color="var(--L)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--L)" stop-opacity=".3"/><stop offset="1" stop-color="var(--L)" stop-opacity="0"/></radialGradient>
-          <radialGradient id="g-R"><stop offset="0" stop-color="var(--R)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--R)" stop-opacity=".3"/><stop offset="1" stop-color="var(--R)" stop-opacity="0"/></radialGradient>
-          <radialGradient id="g-both"><stop offset="0" stop-color="var(--both)" stop-opacity=".85"/><stop offset=".45" stop-color="var(--both)" stop-opacity=".3"/><stop offset="1" stop-color="var(--both)" stop-opacity="0"/></radialGradient>
-          <radialGradient id="g-voice"><stop offset="0" stop-color="var(--voice)" stop-opacity=".7"/><stop offset="1" stop-color="var(--voice)" stop-opacity="0"/></radialGradient>
-        </defs>
-        <circle class="glow" id="glow-L" cx="114" cy="200" r="86"/>
-        <circle class="glow" id="glow-R" cx="286" cy="200" r="86"/>
-        <path class="arc" d="M 76 200 A 124 124 0 0 1 324 200"/>
-        <path class="trail" id="trail" d=""/>
-        <g class="waves" id="waves-L"><path/><path/><path/></g>
-        <g class="waves" id="waves-R"><path/><path/><path/></g>
-        <g class="puff" id="puff-L"><path/><path/><path/></g>
-        <g class="puff" id="puff-R"><path/><path/><path/></g>
-        <path class="nose" d="M 189 120 Q 200 100 211 120 Z"/>
-        <ellipse class="face" cx="200" cy="200" rx="80" ry="86"/>
-        <path class="ear" id="ear-L" d="M 122 182 C 104 178 102 222 122 218 Z"/>
-        <path class="ear" id="ear-R" d="M 278 182 C 296 178 298 222 278 218 Z"/>
-        <text class="face-label" x="200" y="206" text-anchor="middle" data-i18n="topView"></text>
-        <text class="ear-label" id="ear-label-L" x="60" y="262" text-anchor="middle" data-i18n="earL"></text>
-        <text class="ear-label" id="ear-label-R" x="340" y="262" text-anchor="middle" data-i18n="earR"></text>
-        <g class="voice" id="voice">
-          <circle class="halo" r="22" fill="url(#g-voice)"/>
-          <circle class="ripple" id="ripple" r="10"/>
-          <circle class="core" r="6.5"/>
-          <path class="core-insert" d="M 0 -8 L 8 0 L 0 8 L -8 0 Z"/>
-        </g>
-      </svg>
-    </div>
-
-    <p class="now" id="now" aria-live="off"></p>
-    <p class="queued" id="queued"></p>
-    <div class="subtitle" aria-live="polite">
-      <p class="sub-tag" id="sub-tag"></p>
-      <p class="sub-text" id="sub-text"></p>
-    </div>
-    <p class="intro" data-i18n="intro"></p>
-  </section>
-
-  <section class="col flow" aria-labelledby="flow-title">
-    <div class="col-head">
-      <h2 id="flow-title" data-i18n="flowTitle"></h2>
-      <p class="hint" data-i18n="flowHint"></p>
-    </div>
-    <div class="flow-sides" aria-hidden="true"><span class="L" data-i18n="sideL"></span><span class="R" data-i18n="sideR"></span></div>
-    <div class="flow-view" id="flow" tabindex="0" role="group" aria-labelledby="flow-title">
-      <div class="track" id="track"></div>
-      <div class="nowline" id="nowline"><span class="nowclock" id="nowclock">0:00.0</span></div>
-    </div>
-    <ul class="legend" id="legend"></ul>
-  </section>
-
-  <section class="col code" id="code-col" aria-labelledby="code-title">
-    <div class="col-head">
-      <h2 id="code-title"><span data-i18n="sceneTitle"></span> <a id="scene-link" class="file"></a></h2>
-      <button type="button" class="fold" id="fold" aria-expanded="true" aria-controls="code-body"></button>
-    </div>
-    <div class="code-body" id="code-body">
-      <p class="rule" id="rule"></p>
-      <div class="editor" id="editor"></div>
-    </div>
-  </section>
-</main>
-
-<footer class="foot">
-  <p data-i18n-html="credit"></p>
-  <p class="keys" data-i18n="keys"></p>
-</footer>
-
-<audio id="audio" preload="auto"></audio>
-<script src="data.js"></script>
-<script src="app.js"></script>
-</body>
+    </footer>
+    <script>
+      TEXT.apply();
+    </script>
+    <script src="sounds.js"></script>
+    <script src="data.js"></script>
+    <script src="engine.js"></script>
+    <script src="tools.js"></script>
+    <script src="mood.js"></script>
+    <script src="cat.js"></script>
+    <script src="stage.js"></script>
+    <script src="story.js"></script>
+  </body>
 </html>

@@ -163,3 +163,15 @@ MIT 不覆盖 MTO KN 音效；演示混音也保留这些素材的使用条件�
 ## 演示音频
 
 `docs/media/demo.zh.m4a`、`docs/media/demo.en.m4a` 由 `examples/scene.zh.json`、`examples/scene.en.json` 渲染，混合了上面的 MTO KN 片段和 Kokoro 人声；里面的素材按各自的来源和许可，MIT 不覆盖。
+
+## 演示页
+
+`docs/demo/` 里的声音都有出处，MIT 不覆盖它们；页面的图画和代码随项目使用 MIT License。
+
+| 文件 | 来源 | 许可 | 处理 |
+|---|---|---|---|
+| `docs/demo/audio/bed-*.js`、`breath-*.js` | 上面的 MTO KN 片段 | 同上：按原作者说明使用，商用或单独转发请先联系原作者 | 剪首尾，循环接缝交叉淡化，转 MP3。用手蹭的时候，页面会按手的快慢和位置调音量、音色，播放速度随机浮动 4% 以内；左耳吹气用的是右耳那条，左右声道对调 |
+| `docs/demo/audio/v-*.js` | Kokoro-82M v1.0，声音 `zf_xiaobei`、`af_nicole`，2026-12-23 在本机离线合成 | Apache-2.0，见上文 | 剪首尾静音，转 MP3，播放时用下一行的响应摆位置 |
+| `docs/demo/hrir.js` | 上面的 `ku100-D-arc.npz` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 每 6 度取一个位置，截到 1024 点，对齐各角度响度，转 16 位 |
+| `docs/demo/audio/purr.js` | 真猫的呼噜声，[TRP 录制，Freesound 717866](https://freesound.org/s/717866/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 取公开试听档，低切，剪成循环，压平几处特别响的呼吸，转 MP3 |
+| `docs/demo/fonts.css` | [寒蝉圆体 ChillRound](https://github.com/Warren2060/ChillRound) | SIL OFL 1.1，全文见 `docs/demo/OFL-ChillRound.txt` | 只留页面用到的字，改了内部字体名 |

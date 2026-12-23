@@ -17,7 +17,7 @@
 
 戴耳机听：[中文演示](docs/media/demo.zh.m4a)（人声是 Kokoro 的 `zf_xiaobei`，一口东北味）、[英文演示](docs/media/demo.en.m4a)，各 90 秒。
 
-**演示页**：[skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) 一边播放，一边看声音在哪只耳朵、时间线和正在执行的那条编排命令；本地 clone 之后直接用浏览器打开 `docs/demo/index.html` 也能看（数据由 `python -m tools.build_demo_page` 生成）。
+**演示页**：[skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) 有一只布偶猫，拿工具蹭它的耳朵，或者点一句话让它自己来，猫底下会显示对应的那条命令；往下还能听完整的 90 秒演示，看声音在哪只耳朵。中英文都有。本地 clone 之后直接用浏览器打开 `docs/demo/index.html` 也能看（90 秒那段的数据由 `python -m tools.build_demo_page` 生成）。
 
 **视频介绍**：[B 站 BV1drCEzuE6L](https://www.bilibili.com/video/BV1drCEzuE6L/)，约 2 分 45 秒，讲编排、插话、AI agent 现场操控和为什么听着像在耳边（视频里的角色立绘和 Claude 的配音素材不在本仓库，署名见视频简介）。
 
@@ -119,7 +119,7 @@ curl -X POST localhost:8000/cmd -d '{"op":"end"}'
 
 ## 现状
 
-项目有 97 项自动测试，覆盖离线渲染、实时推流、排队和插入、换工具和换边、双轨、HRIR 与 PEQ。CI 在 Python 3.9 和 3.12 上运行。3.12 还会设置 `ASMR_REAL_ASSETS=1`，执行其中两项使用真实素材的完整演示检查。项目也曾用 Kokoro（英文和中文）与 Fish Audio 在推流时现场合成人声。
+项目有 98 项自动测试，覆盖离线渲染、实时推流、排队和插入、换工具和换边、双轨、HRIR 与 PEQ。CI 在 Python 3.9 和 3.12 上运行。3.12 还会设置 `ASMR_REAL_ASSETS=1`，执行其中两项使用真实素材的完整演示检查。项目也曾用 Kokoro（英文和中文）与 Fish Audio 在推流时现场合成人声。
 
 还没验证的：长时间运行。
 
