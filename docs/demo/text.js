@@ -136,7 +136,7 @@
       }
       const a = document.querySelector('.lang'),
         to = lang === 'zh' ? 'en' : 'zh';
-      a.href = '?lang=' + to;
+      a.href = '?lang=' + to + ((location.search.match(/[?&]theme=\w+/) || [''])[0].replace('?', '&') || '');
       a.lang = to === 'zh' ? 'zh-Hans' : 'en';
       a.textContent = to === 'zh' ? '中文' : 'EN';
     },
