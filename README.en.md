@@ -17,7 +17,7 @@ Who it is for:
 
 Listen with headphones: [Chinese demo](docs/media/demo.zh.m4a) (Kokoro's `zf_xiaobei`, with a strong northeastern Chinese accent) and [English demo](docs/media/demo.en.m4a), 90 seconds each.
 
-**Demo page**: [skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) plays a demo while showing which ear each sound is on, the timeline and the scene command that is running. In a local clone, open `docs/demo/index.html` straight in a browser (its data comes from `python -m tools.build_demo_page`).
+**Demo page**: [skywingjam.github.io/asmr-as-code/demo](https://skywingjam.github.io/asmr-as-code/demo/) has a ragdoll cat. Rub its ears with the tools, or pick a line and let it happen by itself, with the matching command shown under the cat. Further down, play the full 90-second demo and see which ear each sound is on. It comes in Chinese and English. In a local clone, open `docs/demo/index.html` straight in a browser (the data for the 90 seconds comes from `python -m tools.build_demo_page`).
 
 **Video**: [on Bilibili, BV1drCEzuE6L](https://www.bilibili.com/video/BV1drCEzuE6L/) (Chinese, about 2:45): the scene file, lines cut in, an AI agent at the controls, and why it sounds close to your ear. The character art and the narrator's voice in it are not part of this repository; credits are in the video description.
 
@@ -119,7 +119,7 @@ The code is under the [MIT License](LICENSE). **The MIT License does not cover t
 
 ## Status
 
-The 97 automated tests cover offline rendering, live streaming, queueing and inserts, tool and side changes, paired lanes, HRIRs and PEQ. CI runs on Python 3.9 and 3.12. The 3.12 job also sets `ASMR_REAL_ASSETS=1` to include the two checks that render full demos from real assets. Earlier live sessions used Kokoro (English and Chinese) and Fish Audio for speech synthesis.
+The 98 automated tests cover offline rendering, live streaming, queueing and inserts, tool and side changes, paired lanes, HRIRs and PEQ. CI runs on Python 3.9 and 3.12. The 3.12 job also sets `ASMR_REAL_ASSETS=1` to include the two checks that render full demos from real assets. Earlier live sessions used Kokoro (English and Chinese) and Fish Audio for speech synthesis.
 
 Not yet verified: long runs.
 

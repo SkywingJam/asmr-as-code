@@ -69,27 +69,50 @@ class DemoPageDataTests(unittest.TestCase):
         self.assertEqual(demo['lines'][1]['from_side'], 'C')
 
     def test_page_files_reference_only_local_assets(self):
-        html = (ROOT / 'docs/demo/index.html').read_text(encoding='utf-8')
-        for name in ('data.js', 'app.js', 'style.css'):
-            self.assertIn(name, html)
-            self.assertTrue((ROOT / 'docs/demo' / name).is_file())
-        for name in ('index.html', 'app.js', 'style.css'):
-            text = (ROOT / 'docs/demo' / name).read_text(encoding='utf-8')
-            self.assertNotIn('<script src="http', text)
-            self.assertNotIn('@import', text)
-            self.assertNotIn('fetch(', text)
+        page = ROOT / 'docs/demo'
+        html = (page / 'index.html').read_text(encoding='utf-8')
+        linked = re.findall(r'<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"', html)
+        names = [script or style for script, style in linked]
+        for name in ('data.js', 'story.js', 'style.css'):
+            self.assertIn(name, names)
+        for name in names:
+            with self.subTest(name=name):
+                self.assertTrue((page / name).is_file())
+                if name in ('data.js', 'sounds.js'):
+                    continue
+                text = (page / name).read_text(encoding='utf-8')
+                self.assertNotIn('@import', text)
+                self.assertIsNone(re.search(r"""(?:src|fetch\(|url\()\s*=?\s*['"(]*https?:""", text))
+
+    def test_every_clip_the_page_can_load_exists(self):
+        page = ROOT / 'docs/demo'
+        text = (page / 'sounds.js').read_text(encoding='utf-8')
+        sounds = json.loads(text[text.index('{'):text.rindex('}') + 1])
+        names = ['bed-' + name for name in sounds['beds']] + ['v-' + name for name in sounds['voices']]
+        names += list(sounds['shots']) + ['purr']
+        self.assertEqual(sorted(names), sorted(path.stem for path in (page / 'audio').glob('*.js')))
+        for name in names:
+            with self.subTest(clip=name):
+                head = (page / 'audio' / (name + '.js')).read_text(encoding='utf-8')[:80]
+                self.assertRegex(head, r"^ASMR_ASSET\(['\"]%s['\"]," % re.escape(name))
+        # Every spoken line exists in both languages.
+        voices = {name.rsplit('-', 1)[0] for name in sounds['voices']}
+        self.assertEqual(sorted(sounds['voices']), sorted('%s-%s' % (v, lang) for v in voices for lang in ('en', 'zh')))
 
     def test_page_script_matches_the_markup(self):
         html = (ROOT / 'docs/demo/index.html').read_text(encoding='utf-8')
-        script = (ROOT / 'docs/demo/app.js').read_text(encoding='utf-8')
         ids = set(re.findall(r'\bid="([\w-]+)"', html))
-        for name in set(re.findall(r"\$\('([\w-]+)'\)", script)):
-            with self.subTest(id=name):
-                self.assertIn(name, ids)
-        # Every translated label has a Chinese and an English text.
-        for key in set(re.findall(r'data-i18n(?:-html)?="(\w+)"', html)):
-            with self.subTest(key=key):
-                self.assertEqual(len(re.findall(r'\b%s: ' % key, script)), 2)
+        for script in ('stage.js', 'story.js', 'cat.js'):
+            text = (ROOT / 'docs/demo' / script).read_text(encoding='utf-8')
+            used = re.findall(r"\$\('#([\w-]+)", text) + re.findall(r"getElementById\('([\w-]+)'\)", text)
+            for name in set(used):
+                with self.subTest(script=script, id=name):
+                    self.assertIn(name, ids)
+        # The markup is Chinese; every marked label needs an English text, and no English text is left over.
+        text = (ROOT / 'docs/demo/text.js').read_text(encoding='utf-8')
+        english = text[text.index('const EN = {'):text.index('window.TEXT')]
+        keys = set(re.findall(r'data-i18n(?:-label)?="(\w+)"', html))
+        self.assertEqual(keys | {'desc'}, set(re.findall(r'^    (\w+):', english, re.M)))
 
     def test_data_js_is_up_to_date_with_a_fresh_render(self):
         if os.environ.get('ASMR_REAL_ASSETS') != '1':
