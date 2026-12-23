@@ -160,50 +160,80 @@
         g.fill();
       },
     },
+    /* The back of your own right hand in a thin glove: index finger out, the other three folded away, thumb on the inside.
+       Proportions of a real hand: the finger is as long as the hand is wide, and a bit over a quarter as thick */
     finger_massage: {
       r: 40,
       draw(g, o) {
-        const p = o.press * 3;
-        const W = '#eef3fa';
+        const p = o.press * 3,
+          LIGHT = '#fbfdff',
+          DIM = '#c9d8e6',
+          line = (w, c, ...q) => {
+            g.beginPath();
+            q.forEach(([x, y, a, b, u, v]) => {
+              g.moveTo(x, y);
+              g.quadraticCurveTo(a, b, u, v);
+            });
+            g.lineWidth = w;
+            g.strokeStyle = c;
+            g.stroke();
+          };
+        g.lineCap = g.lineJoin = 'round';
         shape(g, '#efc04f', 2.8, () => {
-          g.moveTo(-27, 158);
-          g.lineTo(33, 158);
-          g.lineTo(38, 236);
-          g.lineTo(-32, 236);
+          g.moveTo(-3, 178);
+          g.lineTo(55, 178);
+          g.bezierCurveTo(58, 196, 62, 216, 64, 236);
+          g.lineTo(-12, 236);
+          g.bezierCurveTo(-10, 216, -6, 196, -3, 178);
           g.closePath();
         });
-        shape(g, W, 2.8, () => {
-          g.moveTo(-14 - p * 0.5, 12 + p);
-          g.bezierCurveTo(-14 - p, -6 + p, 14 + p, -6 + p, 14 + p * 0.5, 12 + p);
-          g.lineTo(15, 70);
-          g.bezierCurveTo(24, 62, 36, 66, 37, 78);
-          g.bezierCurveTo(46, 82, 46, 98, 40, 104);
-          g.bezierCurveTo(47, 114, 42, 132, 36, 136);
-          g.lineTo(34, 154);
-          g.lineTo(-27, 154);
-          g.bezierCurveTo(-30, 136, -48, 122, -52, 104);
-          g.bezierCurveTo(-54, 92, -38, 86, -32, 98);
-          g.lineTo(-17, 110);
+        line(2.2, '#c9973a', [10, 192, 7, 208, 6, 226], [41, 190, 45, 206, 46, 220]);
+        const skin = g.createLinearGradient(-30, 60, 74, 130);
+        skin.addColorStop(0, LIGHT);
+        skin.addColorStop(0.5, '#eef4fa');
+        skin.addColorStop(1, DIM);
+        shape(g, skin, 2.8, () => {
+          g.moveTo(-11.5 - p * 0.4, 14 + p);
+          g.bezierCurveTo(-12.5 - p, -4.5 + p, 12.5 + p, -4.5 + p, 11.5 + p * 0.4, 14 + p);
+          g.bezierCurveTo(11, 26, 13.6, 36, 12.8, 48);
+          g.bezierCurveTo(12, 60, 12.6, 72, 13.5, 82);
+          g.bezierCurveTo(14, 67, 31, 66, 33.5, 80); // middle
+          g.bezierCurveTo(37, 69, 50, 72, 52, 87); // ring
+          g.bezierCurveTo(56, 78, 67, 84, 68, 98); // little
+          g.bezierCurveTo(70, 114, 67, 128, 60, 143);
+          g.bezierCurveTo(54, 154, 50, 161, 50, 174);
+          g.lineTo(3, 174);
+          g.bezierCurveTo(2, 162, -6, 155, -14, 146);
+          g.bezierCurveTo(-26, 133, -37, 116, -43, 99); // thumb
+          g.bezierCurveTo(-49, 82, -32, 75, -27, 89);
+          g.bezierCurveTo(-23, 99, -19, 106, -13, 110);
+          g.bezierCurveTo(-12, 98, -13, 90, -12.6, 78);
+          g.bezierCurveTo(-12, 66, -13.8, 54, -12.8, 44);
+          g.bezierCurveTo(-11.6, 34, -11, 24, -11.5 - p * 0.4, 14 + p);
           g.closePath();
         });
+        // folded fingers, the web of the thumb
+        line(2.4, INK, [13.5, 81, 15, 90, 13, 98], [33.5, 79, 35, 87, 33, 95], [52, 86, 53, 93, 50, 100]);
+        // joints, knuckles and the nail under the glove
+        line(2, '#a9bccd', [-6, 29, 0, 26.5, 6, 29], [-7, 50, 0, 47, 7, 50], [-5.5, 54.5, 0, 52, 5.5, 54.5], [-37, 101, -33, 97, -29, 98]);
+        line(2.2, '#b4c5d5', [-4, 98, 1, 93.5, 6, 97], [18, 82, 23, 77.5, 28, 82], [38, 86, 42.5, 81.5, 46.5, 87]);
         g.beginPath();
-        g.moveTo(15, 70);
-        g.lineTo(14, 96);
-        g.moveTo(37, 79);
-        g.quadraticCurveTo(28, 82, 24, 92);
-        g.moveTo(40, 104);
-        g.quadraticCurveTo(31, 104, 27, 112);
-        g.lineWidth = 3;
-        g.strokeStyle = INK;
+        g.moveTo(-6, 16 + p);
+        g.bezierCurveTo(-7, 3 + p, 7, 3 + p, 6, 16 + p);
+        g.quadraticCurveTo(0, 20 + p, -6, 16 + p);
+        g.fillStyle = '#ffffff';
+        g.fill();
+        g.lineWidth = 1.6;
+        g.strokeStyle = '#b4c5d5';
         g.stroke();
-        g.beginPath();
-        g.moveTo(-7, 16 + p);
-        g.lineTo(-7, 52);
-        g.lineWidth = 4;
-        g.strokeStyle = '#ffffff';
-        g.stroke();
-        shape(g, '#ffffff', 2.8, () => {
-          g.roundRect ? g.roundRect(-33, 148, 72, 17, 8) : g.rect(-33, 148, 72, 17);
+        // rolled cuff
+        shape(g, '#e3ecf5', 2.8, () => {
+          g.moveTo(-1, 168);
+          g.quadraticCurveTo(26, 174, 53, 168);
+          g.bezierCurveTo(61, 168, 61, 183, 54, 184);
+          g.quadraticCurveTo(26, 190, -2, 184);
+          g.bezierCurveTo(-9, 183, -9, 168, -1, 168);
+          g.closePath();
         });
       },
     },
