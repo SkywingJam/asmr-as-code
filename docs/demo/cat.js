@@ -49,6 +49,14 @@ window.EAR_KIT = function (e) {
     wR: 0,
     wRv: 0,
   };
+  const twitch = (E, n) => {
+    if (calm || E.tw.length) return;
+    for (let i = 0; i < n; i++) E.tw.push(e.now + i * 0.17);
+    E.itch = 0;
+    E.bear = 0.7 + Math.random() * 1.5;
+    e.wake();
+  };
+  const mood = CAT_MOOD(e, { P, near, clamp, lerp, calm, twitch, HALF });
   const ear01 = (u, y) => sm((216 - y + (u - PU) * 0.3) / 74); // 1 on the ear, 0 on the face
   function warp(x, y, z0 = 0) {
     let dx = 0,
@@ -59,14 +67,21 @@ window.EAR_KIT = function (e) {
       if (u < -170) continue;
       const top = ear01(u, y);
       const w = sm((306 - y + (u - PU) * 0.2) / 215) * sm((u + 104) / 124); // Ear rotation fades into the scalp instead of stopping at the root
-      if (w > 0.003 && (E.th || E.fk)) {
-        const a = E.th * w + E.fk * w * w * lerp(0.55, 1, top),
+      if (w > 0.003 && (E.th || E.fk || E.flat)) {
+        const flat = E.flat || 0,
+          a = E.th * w + E.fk * w * w * lerp(0.55, 1, top) + flat * 0.92 * w * w,
           c = Math.cos(a) - 1,
           s = Math.sin(a),
           px = u - PU,
           py = y - MID;
         dx += E.k * (px * c - py * s);
         dy += px * s + py * c;
+        if (flat) {
+          // airplane ears: turned outwards and foreshortened
+          const far = flat * w * w * 0.24;
+          dx -= E.k * (px * (c + 1) - py * s) * far;
+          dy -= (px * s + py * (c + 1)) * far;
+        }
       }
       const give = lerp(0.3, 0.82, top);
       for (const d of E.dents) {
@@ -99,11 +114,11 @@ window.EAR_KIT = function (e) {
       n = Math.sin(P.tip),
       q = y - NECK,
       b = P.breath * 1.5;
-    return [e.cx + (x * c - q * n) * e.S, e.oy + (NECK + x * n + q * c - b) * e.V];
+    return [e.cx + (x * c - q * n + mood.x) * e.S, e.oy + (NECK + x * n + q * c - b + mood.y) * e.V];
   };
   const unput = (X, Y) => {
-    const x = (X - e.cx) / e.S,
-      q = (Y - e.oy) / e.V - NECK,
+    const x = (X - e.cx) / e.S - mood.x,
+      q = (Y - e.oy) / e.V - NECK - mood.y,
       c = Math.cos(P.tip),
       n = Math.sin(P.tip);
     return [x * c + q * n, NECK - x * n + q * c];
@@ -314,6 +329,12 @@ window.EAR_KIT = function (e) {
         dx += E.k * d.dx * f + (ex / v) * d.p * 7 * f;
         dy += d.dy * f + (ey / v) * d.p * 7 * f;
       }
+    if (mood.pin) {
+      // the shoulder on that side comes up with the paw
+      const sx = (x * mood.pin.s - 92) / 62,
+        sy2 = (y - 372) / 60;
+      dy -= 11 * mood.arm * Math.exp(-(sx * sx + sy2 * sy2) / 2);
+    }
     const up = clamp((476 - y) / 200, 0, 1);
     return [
       e.cx + (x * (1 + P.breath * 0.011 * Math.sin(up * Math.PI)) + dx + P.sx * t * 0.5 + P.yaw * 5 * up) * e.S,
@@ -324,7 +345,7 @@ window.EAR_KIT = function (e) {
     MB = (x, y) => B(M([x, y]));
   function tail() {
     // sways more towards the tip
-    const w = calm ? 0 : Math.sin(e.now * 0.8) * 5,
+    const w = calm ? 0 : Math.sin(P.wag || 0) * (5 + mood.huff * 13),
       f = p => body(p[0] + w * p[2] * p[2], p[1] - Math.abs(w) * 0.6 * p[2] * p[2]);
     pts(brush, f);
     g.closePath();
@@ -364,7 +385,7 @@ window.EAR_KIT = function (e) {
     fill(grad(MB(408, 540), MB(560, 712), [0, '#8d7c76'], [0.3, '#a2928b'], [0.62, '#cfc5c2a0'], [1, '#e6e5ed00']));
     pts(hip, B);
     g.closePath();
-    fill(grad(MB(436, 800), MB(560, 836), [0, '#b3a19a'], [0.55, '#d9ccc7'], [1, '#f0eae8']));
+    fill(grad(MB(436, 800), MB(560, 836), [0, '#b3a19a'], [0.5, '#d9ccc7'], [0.96, '#f0eae800']));
     blob(708, 850, 46, '#cbbcb7c0', '#cbbcb700');
     blob(905, 800, 30, '#cbbcb780', '#cbbcb700');
     {
@@ -390,9 +411,15 @@ window.EAR_KIT = function (e) {
     });
     tail();
     paw.forEach((q, i) => {
+      const s = i ? 1 : -1,
+        off = mood.low(s);
+      if (mood.pin && mood.pin.s === s && !off) return; // this one is up holding the tool
       // Front paws; they knead slowly when it is happy
       const kn = calm ? 0 : P.purr * Math.max(0, Math.sin(e.now * 2.1 + (i ? Math.PI : 0))),
-        f = p => body(p[0], p[1] - kn * 9 + (1 - kn) * P.purr * 0.8);
+        // leaving the ground or landing: it draws itself together into the round paw of raised()
+        c = s < 0 ? -100 : 22,
+        [ox, oy, up] = off || [0, 0, 0],
+        f = p => body(c + (p[0] - c) * (1 - 0.14 * up) + ox, 454 + (p[1] - 454) * (1 + 0.4 * up) + oy - kn * 9 + (1 - kn) * P.purr * 0.8);
       pts(q, f);
       g.closePath();
       fill(grad(MB(600, 783 - kn * 16), MB(600, 874 - kn * 16), [0, '#ffffff'], [0.62, '#fbfafa'], [1, '#e8e5ea']));
@@ -443,6 +470,7 @@ window.EAR_KIT = function (e) {
     two.forEach(eye);
     nose();
     two.forEach(whisk);
+    forearm();
   }
   function ear(E) {
     const f = p => at(E, p[0], p[1]);
@@ -490,6 +518,70 @@ window.EAR_KIT = function (e) {
     pts(EAR.rim, f);
     pen(2.8, DARK);
   }
+  /* The raised foreleg. The forearm belongs to the cat; the paw is drawn after the tools, so it lies on top of the shaft */
+  const side1 = q => p => [e.cx + p[0] * q.s * e.S, e.oy + p[1] * e.V];
+  function forearm() {
+    const q = mood.leg();
+    if (!q) return;
+    const f = side1(q),
+      a = q.inner.map(f),
+      b = q.outer.map(f);
+    g.beginPath();
+    g.moveTo(...a[3]);
+    g.bezierCurveTo(...a[2], ...a[1], ...a[0]);
+    g.lineTo(...f([q.x, q.y]));
+    g.lineTo(...b[0]);
+    g.bezierCurveTo(...b[1], ...b[2], ...b[3]);
+    g.closePath();
+    fill(grad(f(q.base), f([q.x, q.y]), [0, '#f7f6f900'], [0.24, '#f8f7fad8'], [0.5, '#fbfafc'], [1, '#ffffff']));
+    [a, b].forEach(c => {
+      g.beginPath();
+      g.moveTo(...c[0]);
+      g.bezierCurveTo(...c[1], ...c[2], ...c[3]);
+      pen(2.6, grad(c[0], c[3], [0, LINE], [0.62, LINE], [1, '#a3989a00']));
+    });
+    if (q.s > 0) tail(); // it is wrapped round the front, so it hides the root of the right foreleg
+  }
+  function raised() {
+    const q = mood.leg();
+    if (!q) return;
+    const [x, y] = side1(q)([q.x, q.y]),
+      edge = a => {
+        // three toes on the far side of a round paw
+        const toes = Math.abs(a) < 1.08 ? 3.6 * Math.abs(Math.sin((Math.PI * (a + 1.08)) / 0.72)) : 0,
+          r = 36 + toes;
+        return [r * 1.05 * Math.cos(a), r * Math.sin(a)];
+      },
+      ring = (a, b) => {
+        g.beginPath();
+        for (let i = 0; i <= 60; i++) g[i ? 'lineTo' : 'moveTo'](...edge(a + ((b - a) * i) / 60));
+      };
+    let [a, b] = q.open;
+    a = ((a % TAU) - TAU) % TAU;
+    b = ((b % TAU) + TAU) % TAU;
+    g.save();
+    g.translate(x, y);
+    g.scale(q.s * e.S, e.S);
+    g.rotate(q.turn);
+    ring(0, TAU);
+    const shade = g.createLinearGradient(6, -10, -6, 40);
+    shade.addColorStop(0, '#ffffff');
+    shade.addColorStop(1, '#f6f4f8');
+    g.fillStyle = shade;
+    g.fill();
+    ring(a, b);
+    g.lineWidth = 2.6;
+    g.strokeStyle = LINE;
+    g.stroke();
+    [-0.36, 0.36].forEach(v => {
+      const o = edge(v);
+      g.beginPath();
+      g.moveTo(o[0], o[1]);
+      g.quadraticCurveTo(o[0] - 8, o[1] * 0.98, o[0] - 16, o[1] * 0.86);
+      g.stroke();
+    });
+    g.restore();
+  }
   function eye(k) {
     if (P.joy > 0.02)
       on(k * 114, 306, 0, () => {
@@ -516,6 +608,17 @@ window.EAR_KIT = function (e) {
           g.moveTo(p[0], p[1]);
           g.quadraticCurveTo(p[2], p[3], p[4], p[5]);
         };
+      if (P.lid < 0.16 && mood.squint > 0.3) {
+        // squeezed shut against the wind
+        const open = 13 * mood.squint + (calm ? 0 : Math.sin(e.now * 47) * 0.5);
+        g.beginPath();
+        g.moveTo(k * 22, -open);
+        g.quadraticCurveTo(k * 2, -open * 0.32, -k * 13, 1);
+        g.quadraticCurveTo(k * 3, open * 0.42, k * 21, open);
+        g.lineCap = g.lineJoin = 'round';
+        pn(6, INK);
+        return;
+      }
       if (P.lid < 0.16) {
         const u = P.smile ? -1 : P.doze ? 0.7 : 1;
         arc(-26, 5 - u * 5, 0, 5 + u * 17, 26, 5 - u * 5);
@@ -593,7 +696,7 @@ window.EAR_KIT = function (e) {
           g.moveTo(p[0], p[1]);
           g.quadraticCurveTo(p[2], p[3], p[4], p[5]);
         },
-        up = P.smile ? 2.5 : 0;
+        up = P.smile ? 2.5 : -4 * mood.squint; // the mouth goes flat in the wind
       [-1, 1].forEach(q => {
         arc(0, 11, q * 9, 23, q * (25 + up), 15 - up);
         pn(3.1, '#8c7073');
@@ -652,13 +755,6 @@ window.EAR_KIT = function (e) {
     P[v] += ((to - P[p]) * k - P[v] * z) * dt;
     P[p] += P[v] * dt;
   };
-  const twitch = (E, n) => {
-    if (calm || E.tw.length) return;
-    for (let i = 0; i < n; i++) E.tw.push(e.now + i * 0.17);
-    E.itch = 0;
-    E.bear = 0.7 + Math.random() * 1.5;
-    e.wake();
-  };
   function step(dt) {
     const h = [...e.hands.values()].find(q => !q.gone),
       G = h || e.gaze,
@@ -679,18 +775,44 @@ window.EAR_KIT = function (e) {
     P.bp = (P.bp || 0) + dt * (doze ? 1.25 : P.smile ? 1.7 : 2.1);
     P.deep = near(P.deep || 1, doze ? 1.6 : 1, dt, 1);
     P.breath = idle * Math.sin(P.bp) * P.deep;
-    P.joy = clamp(P.joy + (act ? dt / 7 : -dt / 5), 0, 1);
-    P.smile = P.joy > (P.smile ? 0.22 : 0.5);
+    P.wag = (P.wag || 0) + dt * (0.8 + mood.huff * 5);
+    const { calmly } = mood.step(dt, h, act, doze),
+      held = mood.pin && mood.pin.held;
+    P.joy = clamp(P.joy + (act && calmly ? dt / 7 : -dt / (calmly ? 5 : 2)), 0, 1);
+    P.smile = P.joy > (P.smile ? 0.22 : 0.5) && calmly;
     spring(
       'yaw',
       'yv',
-      calm ? 0 : e.pair() ? Math.sin(t * 0.5) * 0.08 : h ? hx * (P.smile ? 0.55 : 0.85) : doze ? 0.12 : G ? hx * 0.5 : Math.sin(t * 0.43) * 0.16,
+      calm
+        ? 0
+        : held
+          ? 0
+          : e.pair()
+            ? Math.sin(t * 0.5) * 0.08
+            : h
+              ? lerp(hx * (P.smile ? 0.55 : 0.85), mood.shy < 0 ? -0.85 : 0.85, Math.abs(mood.shy))
+              : doze
+                ? 0.12
+                : G
+                  ? hx * 0.5
+                  : Math.sin(t * 0.43) * 0.16,
       46,
       11,
       dt,
     );
     spring('pit', 'pv', calm ? 0 : h ? hy * 0.7 : doze ? 0.5 : G ? hy * 0.4 : Math.sin(t * 0.31) * 0.12, 46, 11, dt);
-    spring('tip', 'tv', calm ? 0 : one && act ? clamp((h.sx - e.cx) / (190 * e.S), -1, 1) * 0.085 : Math.sin(t * 0.37) * 0.008, 34, 9, dt);
+    spring(
+      'tip',
+      'tv',
+      calm
+        ? 0
+        : (one && act ? clamp((h.sx - e.cx) / (190 * e.S), -1, 1) * 0.085 * (1 - Math.abs(mood.shy)) : Math.sin(t * 0.37) * 0.008) +
+            mood.nuzzle * 0.1 +
+            (mood.pin ? -mood.pin.s * mood.arm : mood.shy) * 0.11,
+      34,
+      9,
+      dt,
+    );
     const push = P.yv * 15 + P.tv * 90;
     spring('sx', 'svx', clamp(-push * 0.3, -6, 6), 130, 19, dt);
     spring('sy', 'svy', clamp(-P.pv * 4 + (e.ears.L.fkv + e.ears.R.fkv) * 0.08, -4, 4), 130, 19, dt);
@@ -701,21 +823,22 @@ window.EAR_KIT = function (e) {
     for (const E of [e.ears.L, e.ears.R]) {
       if (E.tw.length && t >= E.tw[0]) {
         E.tw.shift();
-        E.fkv += 19;
+        E.fkv += E.kick || 19;
       }
       E.fkv += (-E.fk * 1000 - E.fkv * 38) * dt;
       E.fk += E.fkv * dt;
       E.itch *= Math.exp(-dt / 5);
+      if (!E.tw.length) E.kick = 0;
       if (!calm) E.thv -= E.k * P.yv * 0.3 * dt * 10;
       if (E.tw.length || Math.abs(E.fkv) > 0.05) e.wake();
     } // turning the head swings the ears a little
     P.blink -= dt;
     if (P.blink < 0) P.blink = 2.4 + Math.random() * 3.6;
-    const goal = P.blink < 0.13 || P.smile || doze ? 0 : 1;
+    const goal = held ? 0.5 : P.blink < 0.13 || mood.squint > 0.3 || P.smile || doze ? 0 : 1; // held: that flat look
     P.lid = near(P.lid, goal, dt, 22);
     if (Math.abs(P.lid - goal) > 0.03 || P.blink < 0.2) e.wake();
-    P.look[0] = near(P.look[0], hx, dt, 11);
-    P.look[1] = near(P.look[1], hy, dt, 11);
+    P.look[0] = near(P.look[0], held ? 0 : hx, dt, 11);
+    P.look[1] = near(P.look[1], held ? 0.05 : hy, dt, 11);
     P.wide = near(P.wide, h && !act ? 1 : G ? 0.75 : 0.35, dt, 4);
     if (Math.abs(P.yv) + Math.abs(P.pv) + Math.abs(P.svx) * 0.05 > 0.22) e.wake();
     purring(dt);
@@ -800,8 +923,10 @@ window.EAR_KIT = function (e) {
     at,
     local,
     draw,
+    raised,
     step,
     P,
+    mood,
     lobe: (u, y) => clamp((y - 214) / 20, 0, 1) || (u < 14 || u > 126 ? 0.5 : 0),
     pull: d => ear01(d.x, d.y),
     face(X, Y) {
@@ -811,10 +936,11 @@ window.EAR_KIT = function (e) {
       return { L: clamp(0.85 - f, 0.1, 1.1), R: clamp(0.85 + f, 0.1, 1.1) };
     },
     tickle(E, c, h, d) {
-      E.itch += h.tool === 'blow' ? 0.035 : d * (c.near > 0.6 ? 2.6 : 0.9) * (h.down && !h.touch ? 0.5 : 1);
+      E.itch += (h.auto ? h.tool : e.tool) === 'blow' ? 0.035 : d * (c.near > 0.6 ? 2.6 : 0.9) * (h.down && !h.touch ? 0.5 : 1);
       if (E.itch > E.bear) twitch(E, Math.random() < 0.5 ? 2 : 1);
     },
     stop() {
+      mood.reset();
       P.purr = 0;
       peek = 0;
       P.joy = Math.min(P.joy, 0.2);

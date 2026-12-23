@@ -100,6 +100,9 @@
     get night() {
       return night;
     },
+    get tool() {
+      return tool;
+    },
     get quiet() {
       return quiet;
     },
@@ -388,7 +391,7 @@
   }
   const onCat = (X, Y) => touchAt(X, Y, tool).d < 34 || !!cat.face(X, Y);
   function sound(h, d, fresh) {
-    if (!A.isPlaying()) return;
+    if (!A.isPlaying() || h.pin) return; // held down by a paw: nothing moves, nothing sounds
     const q = rigs[tool];
     if (!q) {
       rig(tool);
@@ -747,6 +750,8 @@
       duo = w => `{"op":"bed","tool":"${tool}","who":"${w}"}`;
     let s = said;
     if (!A.isPlaying()) s = '';
+    else if (cat.mood.pin && cat.mood.pin.held)
+      s = '{"op":"stop"}'; // the cat says so itself
     else if (l && r) s = tool === 'finger_massage' ? bed(tool, 'both') : duo('main') + '\n' + duo('partner');
     else if (l) s = bed(tool, 'L');
     else if (r) s = bed(tool, 'R');
@@ -854,6 +859,8 @@
       const tl = h.auto ? h.tool : tool,
         two = isBoth(h);
       h.y = h.ry - lift(h);
+      const held = h.pin && h.pin();
+      if (held) [h.x, h.y] = held;
       const f = 1 - Math.exp(-dt * (h.auto ? 13 : 38)),
         ox = h.sx,
         oy2 = h.sy;
@@ -869,7 +876,7 @@
       h.bx += h.bvx * dt;
       h.by += h.bvy * dt;
       const lean = h.auto ? clamp((h.sx - cx) / (120 * S), -1, 1) * 0.42 : clamp((h.sx - cx) / (W * 0.5), -1, 1) * (h.touch ? 0.2 : 0.46);
-      h.a = lerp(h.a, -lean + clamp(mx * 0.00016, -0.16, 0.16), 1 - Math.exp(-dt * 14));
+      h.a = lerp(h.a, held ? held[2] : -lean + clamp(mx * 0.00016, -0.16, 0.16), 1 - Math.exp(-dt * (held ? 24 : 14)));
       h.show = clamp(h.show + (h.gone ? -dt / 0.22 : dt / (h.auto ? 0.3 : 0.12)), 0, 1);
       if (h.gone && h.show <= 0) {
         hands.delete(id);
@@ -878,9 +885,10 @@
       const c = touchAt(h.sx, h.sy, tl),
         skin = !c.on && cat.face(h.sx, h.sy),
         on = (c.on || skin) && !h.gone && A.isPlaying();
+      h.on = !!on;
       h.press = lerp(h.press || 0, on ? (h.auto ? (h.down ? 0.6 : 0.2) : h.down ? (h.touch ? 0.7 : 1) : 0.3) : 0, 1 - Math.exp(-dt * 20));
       const wind = tl === 'blow';
-      h.blow = lerp(h.blow, wind && !h.gone ? (h.auto ? h.wind : h.down ? 1 : 0) : 0, 1 - Math.exp(-dt * 12));
+      h.blow = lerp(h.blow, wind && !h.gone && !h.pin ? (h.auto ? h.wind : h.down ? 1 : 0) : 0, 1 - Math.exp(-dt * 12));
       if (wind && h.down && !h.gone && !h.auto) sound(h, 0.004);
       any = 1;
       if (!on) return;
@@ -948,9 +956,11 @@
       g.globalCompositeOperation = 'source-over';
     }
     hands.forEach(h => {
-      hold(h, h.sx, h.sy, 1, h.a);
-      if (isBoth(h)) hold(h, 2 * cx - h.sx, h.sy, -1, -h.a);
+      const k = (h.auto ? h.tool : tool) === 'finger_massage' && h.sx < cx ? -1 : 1; // thumbs point inwards on both sides
+      hold(h, h.sx, h.sy, k, h.a);
+      if (isBoth(h)) hold(h, 2 * cx - h.sx, h.sy, -k, -h.a);
     });
+    cat.raised();
   }
   window.STAGE = {
     perform,
